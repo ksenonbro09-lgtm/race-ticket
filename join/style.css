@@ -14,10 +14,49 @@ body {
   display: grid;
   place-items: center;
   margin: 0;
-  padding: clamp(20px, 5vh, 60px) 4vw;
+  padding: clamp(16px, 3vh, 44px) 4vw;
   background: radial-gradient(ellipse at 60% 16%, #231f1b, transparent 70%), #101010;
   color: #f5f4ef;
   font: 16px/1.4 "Segoe UI", Arial, sans-serif;
+}
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, #000, #0005 16%, transparent 36% 64%, #0005 84%, #000);
+}
+.ambient::before, .ambient::after {
+  content: "";
+  position: absolute;
+  width: max(115vh, 74vw);
+  height: max(54vh, 38vw);
+  top: 50%;
+  mask: url("lines.svg?v=3#ambient") center / 100% 100% no-repeat, linear-gradient(transparent, black 12% 88%, transparent);
+  mask-composite: intersect;
+  background: linear-gradient(115deg, #ffae4607, #ffae4623 30%, #ffae460a 48%, #ffb05721 72%, #ffae4606);
+  background-size: 210% 100%;
+  opacity: .76;
+  animation: drift 29s ease-in-out infinite alternate, shimmer 19s ease-in-out infinite alternate;
+}
+.ambient::before { left: 0; transform: translate(-50%, -50%) rotate(-63deg) }
+.ambient::after {
+  left: 100%;
+  transform: translate(-50%, -50%) rotate(117deg);
+  animation-delay: -18s, -10s;
+}
+@keyframes drift {
+  from { translate: -2vw -2vh }
+  to { translate: 2vw 2vh }
+}
+@keyframes shimmer {
+  from { background-position: 0 50%; opacity: .55 }
+  to { background-position: 100% 50%; opacity: .85 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient::before, .ambient::after { animation: none }
 }
 
 main {
@@ -57,8 +96,8 @@ main {
   box-shadow: inset 5px 0 var(--accent), inset 0 1px #ffffff09;
   display: flex;
   align-items: center;
-  padding: var(--pad) 0 var(--pad) calc(var(--pad) + 4px);
-  min-height: 164px;
+  padding: 18px 0 18px calc(var(--pad) + 4px);
+  min-height: 154px;
 }
 
 .lines, .apply::before, .apply::after {
@@ -107,11 +146,11 @@ h1 {
   line-height: 1.12;
 }
 .tier {
-  border-left: 1px solid #5b544a;
-  padding-left: clamp(10px, 1.4vw, 18px);
-  white-space: nowrap;
+  font-size: 14px;
+  letter-spacing: .3px;
+  text-transform: none;
 }
-.tier strong { color: var(--accent); margin-left: 3px }
+.tier strong { color: var(--accent); margin-left: 6px; white-space: nowrap }
 
 h2 {
   display: flex;
@@ -155,22 +194,59 @@ li + li, td { border-top: 1px solid #383735 }
 .officers { grid-area: officers; display: flex; flex-direction: column }
 table {
   width: calc(100% - var(--pad) * 2);
-  margin: 6px var(--pad) 12px;
+  margin: 0 var(--pad);
   table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
-  height: 100%;
 }
-th, td { height: 44px; padding: 7px 0; overflow-wrap: anywhere }
-th { font-weight: 600; color: var(--muted); font-size: 15px }
+th, td { height: 34px; padding: 4px 0; overflow-wrap: anywhere }
+th { font-weight: 600; color: var(--muted); font-size: 14px; height: 37px }
+th:first-child { width: 52% }
+td { font-size: 15px }
 td, li { color: #d3d0ca }
+tbody tr:not(.deputy), summary, button { cursor: pointer }
+tbody tr:not(.deputy):hover { background: #ffae4609 }
+td button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  padding: 2px 6px 2px 4px;
+  color: #f5f4ef;
+}
+td button::before {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  border: solid var(--accent);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+td button[aria-expanded=true]::before { transform: rotate(135deg) }
+td button[aria-expanded=true], td button:hover { color: var(--accent) }
+.deputy td { background: #ffae460c; color: #e4c9a6; font-size: 14px }
+.deputy td:first-child { padding-left: 24px }
+.complaint {
+  font-size: 14px;
+  margin: auto var(--pad) 0;
+  padding: 10px 0;
+  border-top: 1px solid #383735;
+}
+.complaint summary { width: fit-content; color: var(--muted); text-underline-offset: 3px }
+.complaint summary:hover, .complaint[open] summary { color: var(--accent) }
+#discord { display: block; padding-top: 6px; overflow-wrap: anywhere }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 
 .apply {
   position: relative;
   grid-area: apply;
   display: grid;
   place-items: center;
-  min-height: 84px;
+  min-height: 72px;
   border: 1px solid #ffc16d;
   border-radius: 2px;
   background: linear-gradient(#ffffff12, transparent 48%, #7a39000d), var(--accent);
@@ -194,7 +270,9 @@ td, li { color: #d3d0ca }
 @media (max-width: 960px) {
   .name { font-size: 11px; letter-spacing: .6px; column-gap: 8px }
   .identity b { font-size: 13px }
-  .tier { padding-left: 8px }
+  .tier { font-size: 13px }
+  td, th { font-size: 13px }
+  td button { gap: 8px }
   .shield { right: 3% }
 }
 @media (max-width: 760px) {
@@ -211,10 +289,12 @@ td, li { color: #d3d0ca }
   ul { padding-block: 4px }
   li { min-height: 32px; padding: 5px 0 }
   th, td { height: 34px; padding-block: 5px }
-  table { margin-block: 2px 6px }
+  td button { min-height: 33px }
+  table { margin-block: 0 }
   .apply { min-height: 62px; font-size: 21px }
   .apply::before, .apply::after { width: 24% }
 }
-@media (max-width: 365px) {
-  .tier { order: 1; border: 0; padding: 0 }
+@media (max-width: 400px) {
+  :root { --pad: 12px }
+  .tier { font-size: 12px; letter-spacing: normal }
 }

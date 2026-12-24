@@ -7,9 +7,11 @@
   <meta name="theme-color" content="#101010">
   <link rel="icon" href="data:,">
   <title>Death Race — группировка STALCRAFT</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="officers.js"></script>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"></div>
   <main>
     <header class="panel identity">
       <span class="lines" aria-hidden="true"></span>
@@ -18,8 +20,8 @@
       </svg>
       <div class="name">
         <p><b>[ RACE ]</b> STALCRAFT</p>
-        <span class="tier">Тир ГП <strong>—</strong></span>
         <h1>Death Race</h1>
+        <span class="tier">Тир подразделения <strong>C тир</strong></span>
       </div>
     </header>
 
@@ -46,15 +48,14 @@
       <h2 id="officers">Офицерский состав</h2>
       <table aria-labelledby="officers">
         <thead>
-          <tr><th scope="col">Никнейм</th><th scope="col">Имя</th></tr>
+          <tr><th scope="col">Должность</th><th scope="col">Никнейм</th><th scope="col">Имя</th></tr>
         </thead>
-        <tbody>
-          <tr><td>—</td><td>—</td></tr>
-          <tr><td>—</td><td>—</td></tr>
-          <tr><td>—</td><td>—</td></tr>
-          <tr><td>—</td><td>—</td></tr>
-        </tbody>
+        <tbody id="roster"></tbody>
       </table>
+      <details class="complaint">
+        <summary>Подать жалобу</summary>
+        <span id="discord">Discord пока не указан</span>
+      </details>
     </section>
 
     <a class="apply" href="../">Подать тикет</a>
