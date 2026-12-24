@@ -204,7 +204,7 @@ li {
 }
 li + li, td { border-top: 1px solid #383735 }
 
-.officers { grid-area: officers; display: flex; flex-direction: column }
+.officers { grid-area: officers; padding-bottom: 10px }
 table {
   width: calc(100% - var(--pad) * 2);
   margin: 0 var(--pad);
@@ -243,20 +243,22 @@ td button[aria-expanded=true]::before { transform: rotate(135deg) }
 td button[aria-expanded=true], td button:hover { color: var(--accent) }
 .deputy td { background: #ffae460c; color: #e4c9a6; font-size: 14px }
 .deputy td:first-child { padding-left: 24px }
-.complaint {
-  font-size: 14px;
-  margin: auto var(--pad) 0;
-  padding: 10px 0;
-  border-top: 1px solid #383735;
+footer { grid-area: apply }
+.complaint { text-align: right; font-size: 13px; margin-top: 4px }
+.complaint summary {
+  width: fit-content;
+  margin-left: auto;
+  padding: 6px 0 6px 8px;
+  color: var(--muted);
+  cursor: pointer;
 }
-.complaint summary { width: fit-content; color: var(--muted); text-underline-offset: 3px }
+.complaint summary::marker { font-size: 10px }
 .complaint summary:hover, .complaint[open] summary { color: var(--accent) }
-#discord { display: block; padding-top: 6px; overflow-wrap: anywhere }
+#discord { display: block; overflow-wrap: anywhere }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 
 .apply {
   position: relative;
-  grid-area: apply;
   display: grid;
   place-items: center;
   min-height: 72px;

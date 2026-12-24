@@ -9,9 +9,15 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 .profile label{align-self:end}
 @media(min-width:851px) and (max-width:970px){.profile .third{font-size:13px}}
 @media(max-width:480px){.profile .third{grid-column:span 3}.profile .third:last-child{grid-column:1/-1}}
+.home{display:inline-flex;align-items:center;gap:12px;min-height:44px;color:inherit;text-decoration:none;outline-offset:3px}
+.home:hover,.home:focus-visible{color:var(--a)}
+#receipt{grid-column:1/-1;width:min(100%,580px);margin:3vh auto;padding:clamp(18px,4vw,36px);border-left:4px solid var(--a)}
+#receipt strong{display:block;color:var(--a);font:600 clamp(16px,4vw,21px) monospace;overflow-wrap:anywhere;margin:12px 0 24px}
+#accepted:focus{outline:none}
+#receipt a{color:var(--a);text-underline-offset:4px}
 </style></head>
 <body>
-<header><nav><svg width="37" height="42" viewBox="0 0 40 44"><path fill="#ffae46" d="M2 3H38V25L20 42 2 25Z"/><path fill="#141414" d="M5 6H35V24L20 38 5 24Z"/><path fill="#ffae46" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b><span>DEATH RACE</span><small>STALZONE / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
+<header><nav><a class="home" href="https://ksenonbro09-lgtm.github.io/race-ticket/join/" aria-label="RACE — на главную Death Race" title="На главную Death Race"><svg aria-hidden="true" width="37" height="42" viewBox="0 0 40 44"><path fill="#ffae46" d="M2 3H38V25L20 42 2 25Z"/><path fill="#141414" d="M5 6H35V24L20 38 5 24Z"/><path fill="#ffae46" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b></a><span>DEATH RACE</span><small>STALZONE / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
 <main><form id="form">
 <h1>Тикет бойца</h1><p>Заполни анкету и прикрепи скриншоты. Поля со <em>✱</em> обязательны.</p>
 <section><h2><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="5.5" r="3.5"/><path d="M3 18V16Q3 11 10 11T17 16V18Z"/></svg>Профиль</h2>
@@ -29,8 +35,13 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 <aside><div class="bar"><strong>Предпросмотр</strong><button id="example">Показать пример</button></div>
 <canvas id="card" width="1200" height="880" aria-label="Тикет в формате PNG"></canvas>
 <div class="actions"><button id="save" form="form" type="submit">Отправить</button></div>
-<output id="msg" aria-live="polite"></output><button type="button" id="another" hidden>Создать новый тикет</button>
-<p class="hint">Штаб получит анкету и скриншоты. Данные анкеты сохранятся в базе, а готовый тикет — в закрытом архиве Death Race. Скрой лишние личные данные на скриншотах. При перезагрузке черновик исчезнет.</p></aside></main>
+<output id="msg" aria-live="polite"></output>
+<p class="hint">За один сеанс можно отправить один тикет. Анкета сохранится в базе, а тикет со скриншотами — в закрытом архиве Death Race. Скрой лишние личные данные на скриншотах. При перезагрузке черновик исчезнет.</p></aside>
+<section id="receipt" hidden aria-labelledby="accepted">
+<h1 id="accepted" tabindex="-1">Тикет отправлен</h1>
+<strong id="receiptId"></strong>
+<a href="https://ksenonbro09-lgtm.github.io/race-ticket/join/">На главную Death Race</a>
+</section></main>
 <dialog id="dialog"><strong>Очистить анкету и убрать скриншоты?</strong><br><br><button id="cancel">Отмена</button> <button id="clear">Очистить</button></dialog>
 <script>
 //---------------------------------------------------------------------
@@ -2334,21 +2345,27 @@ var qrcode = function() {
 </script><script>
 const $=id=>document.getElementById(id),cv=$('card'),c=cv.getContext('2d'),accent='#ffae46',white='#faf8f3',grey='#bcbab5',pics=[],baseInfo=$('info').textContent;
 let demo=false,busy=false;
-let ticketId,qrMatrix;
-function newTicket(){
- ticketId='RACE-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
- qrMatrix=qrcode(0,'M');
- qrMatrix.addData('https://github.com/ksenonbro09-lgtm/race-archive/blob/main/tickets/ticket-intake/'+ticketId+'.png');
- qrMatrix.make();
+// Один номер на вкладку. Архив не создаёт вторую заявку при повторе с тем же номером.
+const sessionKey='race-ticket:v1';
+function readSession(){
+ try{return sessionStorage.getItem(sessionKey)||''}catch{return ''}
 }
-newTicket();
+function writeSession(value){
+ try{sessionStorage.setItem(sessionKey,value);return true}catch{return false}
+}
+const current=readSession().match(/^(RACE-[0-9A-F]{16})(?:-sent)?$/);
+const ticketId=current?current[1]:'RACE-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+if(!current)writeSession(ticketId);
+const qrMatrix=qrcode(0,'M');
+qrMatrix.addData('https://github.com/ksenonbro09-lgtm/race-archive/blob/main/tickets/ticket-intake/'+ticketId+'.png');
+qrMatrix.make();
 function archiveFooter(H){
  const count=qrMatrix.getModuleCount(),side=(count+8)*5,left=1154-side,top=H-side-24;
  box(46,H-302,1108,1,'#55514b');
  text('DEATH RACE    /    STALZONE',46,H-236,24,grey);
  text('НОМЕР ТИКЕТА',46,H-171,24,accent);
  text(demo?'ОБРАЗЕЦ':ticketId,46,H-111,46,white,780,700);
- text(new Date().toLocaleDateString('ru-RU')+'    /    Архив доступен только штабу',46,H-48,25,grey);
+ text(new Date().toLocaleDateString('ru-RU'),46,H-48,25,grey);
  if(demo)return;
  box(left,top,side,side,'#fff');
  for(let y=0;y<count;y++)for(let x=0;x<count;x++)if(qrMatrix.isDark(y,x))box(left+20+x*5,top+20+y*5,5,5,'#000');
@@ -2404,7 +2421,7 @@ async function add(files){
 $('drop').onclick=()=>$('files').click();$('files').onchange=e=>{add([...e.target.files]);e.target.value=''};
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();add(e.clipboardData.files)}};
 document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};document.ondragleave=()=>$('drop').classList.remove('over');document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');add(e.dataTransfer.files)};
-$('resetAll').onclick=()=>$('dialog').showModal();$('cancel').onclick=()=>$('dialog').close();$('clear').onclick=()=>{$('dialog').close();$('form').reset();newTicket();for(let el of $('form').elements)el.setCustomValidity('');pics.splice(0).forEach(i=>URL.revokeObjectURL(i.src));$('info').textContent=baseInfo;thumbs()};
+$('resetAll').onclick=()=>$('dialog').showModal();$('cancel').onclick=()=>$('dialog').close();$('clear').onclick=()=>{$('dialog').close();$('form').reset();for(let el of $('form').elements)el.setCustomValidity('');pics.splice(0).forEach(i=>URL.revokeObjectURL(i.src));$('info').textContent=baseInfo;thumbs()};
 function valid(){
  if(busy)return false;
  refresh();
@@ -2425,11 +2442,43 @@ function lockForm(locked){
  $('form').inert=locked;
  $('save').disabled=$('example').disabled=locked;
 }
+function showReceipt(){
+ sent=true;
+ lockForm(true);
+ $('form').hidden=true;
+ document.querySelector('aside').hidden=true;
+ $('receiptId').textContent=ticketId;
+ $('receipt').hidden=false;
+ $('accepted').focus();
+}
+function restoreReceipt(){
+ if(!sent && readSession()===ticketId+'-sent')showReceipt();
+ return sent;
+}
+window.addEventListener('pageshow',restoreReceipt);
 $('form').onsubmit=async e=>{
  e.preventDefault();
- if(sent||!valid())return;
+ if(restoreReceipt()||!valid())return;
+ if(!writeSession(ticketId)){
+  $('msg').textContent='Разреши сайту сохранять данные сеанса в браузере и повтори отправку.';
+  return;
+ }
  lockForm(true);
- const submit=$('save'),message=$('msg'),id=ticketId;
+ const submit=$('save'),message=$('msg');
+ try{
+  if(navigator.locks){
+   await navigator.locks.request(sessionKey,{ifAvailable:true},lock=>{
+    if(lock)return sendTicket(ticketId,submit,message);
+    message.textContent='Тикет уже отправляется в другой вкладке. Дождись подтверждения.';
+   });
+  }else await sendTicket(ticketId,submit,message);
+ }catch{
+  message.textContent='Не удалось подтвердить отправку. Проверь соединение и повтори попытку с тем же номером.';
+ }finally{
+  if(!sent){lockForm(false);submit.textContent='Отправить'}
+ }
+};
+async function sendTicket(id,submit,message){
  submit.textContent='Отправляем…';
  message.textContent='Дождись подтверждения от архива.';
  const controller=new AbortController();
@@ -2444,32 +2493,18 @@ $('form').onsubmit=async e=>{
   });
   const result=await response.json();
   if(response.ok && result.saved===true && result.id===id){
-   sent=true;
-   submit.textContent='Отправлено';
-   message.textContent='Тикет '+id+' принят. Сохрани номер для связи со штабом.';
-   $('another').hidden=false;
+   writeSession(id+'-sent');
+   showReceipt();
   }else if(response.status===429)message.textContent='Слишком много попыток. Подожди минуту и попробуй снова.';
-  else if(response.status===409)message.textContent='Номер уже занят. Нажми «Отправить» ещё раз, чтобы отправить под новым номером.';
+  else if(response.status===409)message.textContent='Под номером '+id+' уже есть другая версия анкеты. Повторный тикет не создан.';
   else if(response.status===413)message.textContent='Тикет слишком большой. Убери часть скриншотов и попробуй ещё раз.';
   else if(response.status===400)message.textContent='Проверь поля анкеты и снимки снаряжения.';
   else message.textContent='Архив не подтвердил приём. Анкета осталась на странице. Попробуй снова.';
-  if(response.status===409){newTicket();paint()}
- }catch{
-  message.textContent='Не удалось подтвердить отправку. Проверь соединение и повтори попытку с тем же номером.';
  }finally{
   clearTimeout(timeout);
-  if(!sent){lockForm(false);submit.textContent='Отправить'}
  }
-};
-$('another').onclick=()=>{
- sent=false;
- lockForm(false);
- $('another').hidden=true;
- $('save').textContent='Отправить';
- $('clear').click();
- $('nick').focus();
-};
-paint()
+}
+if(!restoreReceipt())paint();
 </script><script>
 // STALZONE RU. Names and categories adapted from EXBO-Studio/stalzone-database (f8a4073), Apache-2.0. See LICENSE.txt.
 const gearCatalog = {"armor": [["Куртка с бронежилетом", "Jacket with Body Armor", "combat"],
