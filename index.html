@@ -11,11 +11,11 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 @media(max-width:480px){.profile .third{grid-column:span 3}.profile .third:last-child{grid-column:1/-1}}
 </style></head>
 <body>
-<header><nav><svg width="37" height="42" viewBox="0 0 40 44"><path fill="#ffae46" d="M2 3H38V25L20 42 2 25Z"/><path fill="#141414" d="M5 6H35V24L20 38 5 24Z"/><path fill="#ffae46" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b><span>DEATH RACE</span><small>STALCRAFT / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
+<header><nav><svg width="37" height="42" viewBox="0 0 40 44"><path fill="#ffae46" d="M2 3H38V25L20 42 2 25Z"/><path fill="#141414" d="M5 6H35V24L20 38 5 24Z"/><path fill="#ffae46" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b><span>DEATH RACE</span><small>STALZONE / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
 <main><form id="form">
 <h1>Тикет бойца</h1><p>Заполни анкету и прикрепи скриншоты. Поля со <em>✱</em> обязательны.</p>
 <section><h2><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="5.5" r="3.5"/><path d="M3 18V16Q3 11 10 11T17 16V18Z"/></svg>Профиль</h2>
-<div class="fields profile"><label>Игровой ник <em>✱</em><input id="nick" required maxlength="28" placeholder="Ник в STALCRAFT"></label><label>Как к тебе обращаться<input id="name" maxlength="24" placeholder="Имя или позывной"></label>
+<div class="fields profile"><label>Игровой ник <em>✱</em><input id="nick" required maxlength="28" placeholder="Ник в STALZONE"></label><label>Как к тебе обращаться<input id="name" maxlength="24" placeholder="Имя или позывной"></label>
 <label class="third">Возраст, лет <em>✱</em><input id="age" type="number" inputmode="numeric" min="1" max="125" step="1" required placeholder="21"></label>
 <label class="third">К/Д в сессиях<input id="kd" inputmode="decimal" maxlength="7" placeholder="1,25"></label>
 <label class="third">Прошлые кланы<input id="clans" maxlength="40" placeholder="Теги"></label></div></section>
@@ -28,8 +28,9 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 </form>
 <aside><div class="bar"><strong>Предпросмотр</strong><button id="example">Показать пример</button></div>
 <canvas id="card" width="1200" height="880" aria-label="Тикет в формате PNG"></canvas>
-<div class="actions"><button id="save" form="form" type="submit"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 1V13M5 8L10 13 15 8M2 13V18H18V13"/></svg>Скачать PNG</button><button id="copy">Копировать</button></div>
-<output id="msg" aria-live="polite"></output><p class="hint">Фотографии и анкета обрабатываются в браузере. Отправь готовую картинку в свой тикет Discord. QR ведёт в закрытый архив после регистрации тикета штабом. После перезагрузки данные исчезнут, номер изменится.</p></aside></main>
+<div class="actions"><button id="save" form="form" type="submit">Отправить</button></div>
+<output id="msg" aria-live="polite"></output><button type="button" id="another" hidden>Создать новый тикет</button>
+<p class="hint">Штаб получит анкету и скриншоты. Данные анкеты сохранятся в базе, а готовый тикет — в закрытом архиве Death Race. Скрой лишние личные данные на скриншотах. При перезагрузке черновик исчезнет.</p></aside></main>
 <dialog id="dialog"><strong>Очистить анкету и убрать скриншоты?</strong><br><br><button id="cancel">Отмена</button> <button id="clear">Очистить</button></dialog>
 <script>
 //---------------------------------------------------------------------
@@ -2337,14 +2338,14 @@ let ticketId,qrMatrix;
 function newTicket(){
  ticketId='RACE-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
  qrMatrix=qrcode(0,'M');
- qrMatrix.addData('https://github.com/ksenonbro09-lgtm/race-archive/blob/main/tickets/'+ticketId+'.png');
+ qrMatrix.addData('https://github.com/ksenonbro09-lgtm/race-archive/blob/main/tickets/ticket-intake/'+ticketId+'.png');
  qrMatrix.make();
 }
 newTicket();
 function archiveFooter(H){
  const count=qrMatrix.getModuleCount(),side=(count+8)*5,left=1154-side,top=H-side-24;
  box(46,H-302,1108,1,'#55514b');
- text('DEATH RACE    /    STALCRAFT',46,H-236,24,grey);
+ text('DEATH RACE    /    STALZONE',46,H-236,24,grey);
  text('НОМЕР ТИКЕТА',46,H-171,24,accent);
  text(demo?'ОБРАЗЕЦ':ticketId,46,H-111,46,white,780,700);
  text(new Date().toLocaleDateString('ru-RU')+'    /    Архив доступен только штабу',46,H-48,25,grey);
@@ -2383,7 +2384,7 @@ function paint(){
  archiveFooter(H);
 }
 function refresh(){demo=false;$('example').textContent='Показать пример';$('msg').textContent='';paint()}
-$('example').onclick=()=>{if(demo)return refresh();demo=true;paint();$('example').textContent='Вернуть анкету';$('msg').textContent='Это пример. При скачивании используются только твои данные.'};
+$('example').onclick=()=>{if(demo)return refresh();demo=true;paint();$('example').textContent='Вернуть анкету';$('msg').textContent='Это пример. При отправке используются только твои данные.'};
 $('form').oninput=e=>{
  const field=e.target;
  field.setCustomValidity(field.id==='age' && field.value && !/^\d{1,3}$/.test(field.value)
@@ -2393,12 +2394,12 @@ $('form').oninput=e=>{
 function thumbs(){let target=$('pics');target.replaceChildren();pics.forEach((img,i)=>{let b=document.createElement('button');b.type='button';b.title='Удалить скриншот '+(i+1);b.setAttribute('aria-label',b.title);let x=document.createElement('span');x.textContent='×';b.append(img,x);b.onclick=()=>{if(busy)return;URL.revokeObjectURL(pics.splice(i,1)[0].src);$('info').textContent=baseInfo;thumbs()};target.append(b)});$('counter').textContent=pics.length+' / 6';refresh()}
 async function add(files){
  if(busy||!files.length)return;
- busy=true;for(let id of ['save','copy','resetAll','drop'])$(id).disabled=true;
+ busy=true;for(let id of ['save','resetAll','drop'])$(id).disabled=true;
  let errors=new Set();$('info').textContent='Загружаем скриншоты…';
  try{for(let f of Array.from(files)){if(pics.length===6){errors.add('Лимит — 6 скриншотов.');break}
  if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>12*1024*1024){errors.add('Нужны PNG, JPG или WebP до 12 МБ.');continue}
  let img=new Image();img.alt='Скриншот';img.src=URL.createObjectURL(f);try{await img.decode();if(img.naturalWidth*img.naturalHeight>32000000)throw Error();pics.push(img)}catch{URL.revokeObjectURL(img.src);errors.add('Файл повреждён или больше 32 Мп.')}}}
- finally{busy=false;for(let id of ['save','copy','resetAll','drop'])$(id).disabled=false;$('info').textContent=errors.size?[...errors].join(' '):'Чтобы убрать скриншот, нажми на его миниатюру.';thumbs()}
+ finally{busy=false;for(let id of ['save','resetAll','drop'])$(id).disabled=false;$('info').textContent=errors.size?[...errors].join(' '):'Чтобы убрать скриншот, нажми на его миниатюру.';thumbs()}
 }
 $('drop').onclick=()=>$('files').click();$('files').onchange=e=>{add([...e.target.files]);e.target.value=''};
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();add(e.clipboardData.files)}};
@@ -2417,8 +2418,57 @@ function valid(){
  }
  if(!pics.length){$('info').textContent=$('msg').textContent='Добавь хотя бы один скриншот снаряжения.';$('drop').focus();return false}return true}
 const png=()=>new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
-$('form').onsubmit=async e=>{e.preventDefault();if(!valid())return;try{let a=document.createElement('a');a.download=ticketId+'.png';a.href=URL.createObjectURL(await png());a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);$('msg').textContent='PNG готов. Прикрепи его к тикету в Discord.'}catch{$('msg').textContent='Не удалось сохранить PNG. Уменьши число скриншотов.'}};
-$('copy').onclick=async()=>{if(!valid())return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':png()})]);$('msg').textContent='Картинка скопирована. Вставь её в Discord через Ctrl+V.'}catch{$('msg').textContent='Браузер не разрешил копирование. Нажми «Скачать PNG».'}};
+const intake='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/tickets/';
+let sent=false;
+function lockForm(locked){
+ busy=locked;
+ $('form').inert=locked;
+ $('save').disabled=$('example').disabled=locked;
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ if(sent||!valid())return;
+ lockForm(true);
+ const submit=$('save'),message=$('msg'),id=ticketId;
+ submit.textContent='Отправляем…';
+ message.textContent='Дождись подтверждения от архива.';
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),45000);
+ try{
+  const body=new FormData();
+  body.set('profile',JSON.stringify(Object.fromEntries(Object.keys(example).map(k=>[k,get(k)]))));
+  body.set('image',await png(),id+'.png');
+  const response=await fetch(intake+id,{
+   method:'POST',body,
+   credentials:'omit',redirect:'error',signal:controller.signal
+  });
+  const result=await response.json();
+  if(response.ok && result.saved===true && result.id===id){
+   sent=true;
+   submit.textContent='Отправлено';
+   message.textContent='Тикет '+id+' принят. Сохрани номер для связи со штабом.';
+   $('another').hidden=false;
+  }else if(response.status===429)message.textContent='Слишком много попыток. Подожди минуту и попробуй снова.';
+  else if(response.status===409)message.textContent='Номер уже занят. Нажми «Отправить» ещё раз, чтобы отправить под новым номером.';
+  else if(response.status===413)message.textContent='Тикет слишком большой. Убери часть скриншотов и попробуй ещё раз.';
+  else if(response.status===400)message.textContent='Проверь поля анкеты и снимки снаряжения.';
+  else message.textContent='Архив не подтвердил приём. Анкета осталась на странице. Попробуй снова.';
+  if(response.status===409){newTicket();paint()}
+ }catch{
+  message.textContent='Не удалось подтвердить отправку. Проверь соединение и повтори попытку с тем же номером.';
+ }finally{
+  clearTimeout(timeout);
+  if(!sent){lockForm(false);submit.textContent='Отправить'}
+ }
+};
+$('another').onclick=()=>{
+ sent=false;
+ lockForm(false);
+ $('another').hidden=true;
+ $('save').textContent='Отправить';
+ $('clear').click();
+ $('nick').focus();
+};
 paint()
 </script><script>
 // STALZONE RU. Names and categories adapted from EXBO-Studio/stalzone-database (f8a4073), Apache-2.0. See LICENSE.txt.

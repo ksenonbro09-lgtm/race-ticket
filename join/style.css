@@ -114,11 +114,30 @@ main {
 }
 .shield {
   position: absolute;
-  width: 24%;
-  height: 94%;
-  right: 5%;
-  color: #ffae4633;
+  width: 28%;
+  height: 100%;
+  left: 6%;
+  color: #ffae4623;
   pointer-events: none;
+}
+.team-mark {
+  position: absolute;
+  right: 6%;
+  display: flex;
+  align-items: baseline;
+  transform: translateY(-4%);
+  color: var(--accent);
+  font-size: clamp(72px, 8.6vw, 106px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 2px 6px #21170d80;
+}
+.team-mark small {
+  margin-left: .2em;
+  color: #ffd393;
+  font-size: max(12px, .18em);
+  font-weight: 600;
+  letter-spacing: .04em;
 }
 p, h1, h2 { margin: 0 }
 .name {
@@ -145,12 +164,6 @@ h1 {
   text-transform: uppercase;
   line-height: 1.12;
 }
-.tier {
-  font-size: 14px;
-  letter-spacing: .3px;
-  text-transform: none;
-}
-.tier strong { color: var(--accent); margin-left: 6px; white-space: nowrap }
 
 h2 {
   display: flex;
@@ -270,10 +283,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 @media (max-width: 960px) {
   .name { font-size: 11px; letter-spacing: .6px; column-gap: 8px }
   .identity b { font-size: 13px }
-  .tier { font-size: 13px }
   td, th { font-size: 13px }
   td button { gap: 8px }
-  .shield { right: 3% }
 }
 @media (max-width: 760px) {
   body { padding: 16px }
@@ -284,6 +295,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
     gap: 12px;
   }
   .identity { min-height: 116px }
+  .team-mark { font-size: clamp(54px, 16vw, 82px) }
   h1 { font-size: clamp(25px, 7.6vw, 42px) }
   h2 { font-size: 17px; padding-block: 9px }
   ul { padding-block: 4px }
@@ -296,5 +308,4 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 }
 @media (max-width: 400px) {
   :root { --pad: 12px }
-  .tier { font-size: 12px; letter-spacing: normal }
 }
