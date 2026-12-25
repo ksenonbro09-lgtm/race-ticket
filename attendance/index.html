@@ -11,9 +11,9 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=8">
   <link rel="stylesheet" href="../utilities/roster.css?v=4">
-  <link rel="stylesheet" href="attendance.css?v=1">
+  <link rel="stylesheet" href="attendance.css?v=2">
   <script defer src="ocr.js?v=1"></script>
-  <script defer src="attendance.js?v=1"></script>
+  <script defer src="attendance.js?v=2"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -59,10 +59,11 @@
           </div>
         </section>
         <section class="panel">
-          <h2>Отписки в Discord</h2>
+          <h2>Отписки из GitHub</h2>
           <div class="pad">
             <p class="note" id="discordStatus">Выбери дату и открой состав с ключом.</p>
             <div id="discordLinks"></div>
+            <p class="note">Здесь появятся ники из формы Discord за выбранный день по Москве. Чтобы получить новые отписки, нажми «Обновить».</p>
             <label for="excused">Ники отписавшихся</label>
             <textarea id="excused" rows="3" placeholder="Допиши или исправь ники после проверки канала" spellcheck="false"></textarea>
             <label class="check"><input type="checkbox" id="absencesChecked">Я проверил отписки за выбранный день</label>

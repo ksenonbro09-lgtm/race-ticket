@@ -13,7 +13,7 @@ if(location.hostname.endsWith('.github.io')){
  const reserve=p=>['рез','резерв','reserve','без отряда'].includes(fold(p.group));
  const eventTime=()=>$('day').value+' '+$('start').value;
  const complete=()=>$('tabComplete').checked&&$('absencesChecked').checked;
- let key='',sha='',players=[],events=[],filter=0,busy=false,reading=false,day='',saved='',results=[];
+ let absenceVersion=null,key='',sha='',players=[],events=[],filter=0,busy=false,reading=false,day='',saved='',results=[];
  const manual=new Map(),shots=new Map(),names=new Map();
  const now=new Date(Date.now()+10800000).toISOString();
  $('day').value=day=now.slice(0,10);$('start').value=now.slice(11,16);
@@ -32,7 +32,7 @@ if(location.hostname.endsWith('.github.io')){
   $('access').querySelector('span').textContent=key?'Закрыть доступ':'Открыть с ключом';
  }
  function clean(){
-  sha='';players=[];events=[];filter=0;names.clear();manual.clear();saved='';
+  sha='';absenceVersion=null;players=[];events=[];filter=0;names.clear();manual.clear();saved='';
   $('excused').value='';$('absencesChecked').checked=false;
   $('discordLinks').replaceChildren();$('discordStatus').textContent='Выбери дату и открой состав с ключом.';
  }
@@ -49,28 +49,25 @@ if(location.hostname.endsWith('.github.io')){
    body:body?JSON.stringify(body):undefined
   });
   const errors={401:'Нет доступа. Проверь RACE.key.',403:'Нет доступа. Проверь RACE.key.',
-   409:'Данные изменились или выход уже записан. Обнови состав и проверь дату и время.',
+   409:'Состав или отписки изменились, либо выход уже записан. Нажми «Обновить» и проверь отметки.',
    422:'Проверь время ГВ, статусы и подтверждение сверки.',429:'Слишком много запросов. Повтори позже.'};
   if(!res.ok)throw Error(errors[res.status]||'Архив не ответил. Повтори позже.');
   return await res.json();
  }
- function discord(info={}){
-  const matched=new Set((info.matched||[]).map(m=>m.player_id));
-  const nicks=players.filter(p=>matched.has(p.player_id)).map(p=>p.nick);
+ function showAbsences(info={}){
+  absenceVersion=info.version??null;
+  const ids=new Set((info.matched||[]).map(m=>m.player_id));
+  const nicks=players.filter(p=>ids.has(p.player_id)).map(p=>p.nick);
   $('excused').value=nicks.join('\n');
-  const review=info.review||[];
-  $('discordStatus').textContent=info.complete
-   ?'За день найдено отписок по составу — '+nicks.length+'. '+(review.length?'Проверь сообщения без точного совпадения.':'Проверь, к какому выходу они относятся.')
-   :(info.reason||'Не удалось получить все отписки.')+' Проверь канал вручную и внеси ники за этот день.';
-  const base=(info.channelUrl||'').replace(/\/$/,'');
-  if(!/^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(base))return;
-  function link(text,url){
-   const a=el('a',text);a.target='_blank';a.rel='noopener noreferrer';a.href=url;$('discordLinks').append(a);
+  const notes=[];
+  if(absenceVersion!==null)notes.push(nicks.length?'Совпадений с составом — '+nicks.length+'.':'Совпадений с составом пока нет.');
+  if(!info.complete)notes.push(info.reason||'Проверь отписки вручную.');
+  if(info.legacy&&absenceVersion!==null)notes.push('Проверь также старые сообщения в Discord до запуска формы.');
+  $('discordStatus').textContent=notes.join(' ');
+  for(const entry of info.review||[]){
+   const line=el('span',(entry.nick||'Без ника')+' — '+entry.label,'reviewItem');
+   $('discordLinks').append(line);
   }
-  link('Открыть канал',base);
-  review.forEach(({message_id},i)=>{
-   if(/^\d+$/.test(message_id))link('Сверить №'+(i+1),base+'/'+message_id);
-  });
  }
  async function load(secret){
   if(!day){status('Укажи дату ГВ.',true);return}
@@ -89,7 +86,7 @@ if(location.hostname.endsWith('.github.io')){
      names.get(n).add(p.player_id);
     }
    }
-   discord(data.absences);
+   showAbsences(data.absences);
    status('Состав загружен. Укажи время начала ГВ по Москве и проверь отметки перед сохранением.');
   }catch(e){status(e.message,true)}
   finally{busy=false;render()}
@@ -230,7 +227,7 @@ if(location.hostname.endsWith('.github.io')){
   if(!confirm('Сохранить выход '+stamp+' МСК? Записей — '+data.length+', из них на уточнение — '+pending+'. Перезаписать выход на сайте нельзя.'))return;
   busy=true;render();status('Сохраняю посещаемость…');
   try{
-   const result=await request(key,{sha,event_msk:stamp,entries:data,tabComplete:$('tabComplete').checked,absencesChecked:$('absencesChecked').checked});
+   const result=await request(key,{sha,absenceVersion,event_msk:stamp,entries:data,tabComplete:$('tabComplete').checked,absencesChecked:$('absencesChecked').checked});
    if(!result.saved)throw Error('Архив не подтвердил запись.');
    events.push(stamp);saved=stamp;
    status('Сохранено в архиве — '+result.count+'. Для следующего выхода обнови состав.');

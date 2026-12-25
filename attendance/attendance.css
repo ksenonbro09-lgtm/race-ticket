@@ -93,3 +93,5 @@
  #filters strong{font-size:21px}
  #filters button:first-child{grid-row:span 2;align-content:center}
 }
+
+.reviewItem{color:var(--brass);overflow-wrap:anywhere;flex-basis:100%}
