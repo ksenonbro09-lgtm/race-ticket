@@ -32,9 +32,10 @@ function btn(label,cls,fn,symbol=''){
 function warn(msg=''){$('warning').hidden=!msg;$('warning').textContent=msg}
 function status(){
  const changed=dirty();
+ if(!key||changed||busy)syncNotice();
  $('state').textContent=busy?'Связь с GitHub…':conflict?'Файл изменён':changed?(key?'Есть изменения':'Деморежим'):key?'Сохранено в GitHub':'Без сохранения';
  $('state').classList.toggle('changed',changed);
- $('save').disabled=busy||!key||!changed||conflict;
+ $('save').disabled=busy||!key||conflict;
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
  $('refresh').disabled=busy;$('add').disabled=busy;$('access').disabled=busy;$('showPool').disabled=busy;$('showRetired').disabled=busy;
  $('import').disabled=busy;$('divider').disabled=busy;document.querySelector('.switches').inert=busy;
@@ -271,7 +272,7 @@ $('teamForm').onsubmit=e=>{
  update(()=>{for(const r of rows){if(r.group===swapping)r.group=other;else if(r.group===other)r.group=swapping}});
 };
 async function request(secret,body,query=''){
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),50000);
  try{
   const res=await fetch(endpoint+query,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+secret,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error'});
   if(res.status===409){conflict=true;throw Error('Файл на GitHub уже изменился. Твои правки остались в таблице. Сверь изменения перед обновлением.')}
@@ -282,7 +283,20 @@ async function request(secret,body,query=''){
   return await res.json();
  }finally{clearTimeout(timer)}
 }
+function syncNotice(summary){
+ const box=$('ticketSync');
+ box.textContent='';box.hidden=!summary;
+ if(!summary)return;
+ const lines=['Состав сохранён. Тикетов в папках отрядов — '+summary.placed+'.'];
+ if(summary.byNick)lines.push('По совпадению ника — '+summary.byNick+'.');
+ if(summary.ambiguous.length)lines.push('Несколько совпадений у '+summary.ambiguous.join(', ')+'. Выбери заявку через «Из тикета».');
+ if(summary.missing.length)lines.push('Нет оригинала PNG у '+summary.missing.join(', ')+'.');
+ if(summary.conflicts.length)lines.push('Проверь файлы вручную — '+summary.conflicts.join(', ')+'.');
+ box.textContent=lines.join(' ');
+ box.classList.toggle('review',Boolean(summary.missing.length||summary.conflicts.length||summary.ambiguous.length));
+}
 function replace(data,secret){
+ syncNotice();
  $('member').reset();$('pickPlayer').replaceChildren();$('group').replaceChildren();$('swapTo').replaceChildren();$('swapFrom').textContent='';$('squadForm').reset();$('squadPreview').textContent='';$('slot').replaceChildren();$('destination').textContent='';$('caption').textContent='Карточка бойца';
  editing='';dragged='';sourceTicket=null;clearTickets();$('linked').textContent='';
  rows=data.rows;squads=data.squads||[];key=secret;sha=data.sha;baseline=snapshot();
@@ -310,12 +324,13 @@ $('keyFile').onchange=async e=>{
  });
 };
 $('save').onclick=()=>{
- if(busy||!key||!dirty()||conflict)return;
+ if(busy||!key||conflict)return;
  const problem=valid(rows);if(problem){warn(problem);return}
  run(async()=>{
   const saved=await request(key,{sha,rows,squads});
   sha=saved.sha;baseline=snapshot();
   past.length=0;future.length=0;paint();
+  syncNotice(saved.ticketSync);
  });
 };
 $('refresh').onclick=()=>{

@@ -171,3 +171,9 @@ dialog .primary{margin-left:auto}
  dialog footer button{font-size:13px;padding-inline:8px}
 }
 @media(prefers-reduced-motion:reduce){.squad,button{transition:none}}
+
+.attendanceLink{color:var(--accent);font-size:14px;text-underline-offset:4px;padding-block:8px}
+#ticketSync{padding:10px 14px;margin:0 0 12px;border-left:3px solid currentColor;background:#16281c;color:var(--accent);font-size:14px;overflow-wrap:anywhere}
+#ticketSync.review{color:var(--brass)}
+@media(max-width:800px){.top:has(.attendanceLink) .wrap{flex-wrap:wrap;padding-block:8px;row-gap:2px}}
+@media(max-width:510px){.attendanceLink{order:3;flex-basis:100%}}

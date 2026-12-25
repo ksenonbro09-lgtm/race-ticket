@@ -11,12 +11,12 @@
   <title>Состав отрядов · RACE</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=7">
-  <link rel="stylesheet" href="roster.css?v=4">
+  <link rel="stylesheet" href="roster.css?v=5">
   <link rel="stylesheet" href="layout.css?v=3">
   <link rel="stylesheet" href="gear.css?v=3">
   <script defer src="catalog.js?v=3"></script>
   <script defer src="gear.js?v=3"></script>
-  <script defer src="roster.js?v=3"></script>
+  <script defer src="roster.js?v=4"></script>
   <script defer src="squads.js?v=3"></script>
   <script defer src="layout.js?v=4"></script>
   <script defer src="jsQR.js?v=1.4.0"></script>
@@ -37,7 +37,7 @@
   </svg>
   <header class="top"><div class="wrap">
     <a class="brand" href="../join/" aria-label="На главную Death Race"><svg><use href="#crest"/></svg>RACE</a>
-    <span class="crumb">УТИЛИТЫ</span>
+    <a class="attendanceLink" href="../attendance/">Посещаемость</a>
     <span id="mode"></span>
     <input id="keyFile" type="file" accept=".key" hidden>
     <button id="access" class="primary"><svg class="ico"><use href="#key"/></svg><span>Открыть с ключом</span></button>
@@ -70,10 +70,11 @@
         <span id="state" role="status"></span>
         <button id="import" title="Открыть анкету по PNG, номеру или из списка">Из тикета</button>
         <button id="add"><span class="plus">+</span> Добавить бойца</button>
-        <button id="save" class="primary" title="Сохранить в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
+        <button id="save" class="primary" title="Сохранить состав и разложить тикеты по папкам в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
       </div>
     </div>
     <button hidden id="divider" title="Потяни вверх для горизонтального вида, вниз для вертикального или нажми" aria-label="Сменить расположение отрядов"><span></span></button>
+    <div id="ticketSync" role="status" hidden></div>
     <div id="warning" role="alert" hidden></div>
     <div id="list"></div>
     <div class="poolLine"><button id="showPool" hidden>Без отряда</button><button id="showRetired" hidden>Вне состава</button></div>

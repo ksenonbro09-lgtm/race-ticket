@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: https://ksenonbro09-lgtm.github.io/race-ticket/attendance/ocr/; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0e150f">
+  <title>Посещаемость · RACE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../join/style.css?v=8">
+  <link rel="stylesheet" href="../utilities/roster.css?v=4">
+  <link rel="stylesheet" href="attendance.css?v=1">
+  <script defer src="ocr.js?v=1"></script>
+  <script defer src="attendance.js?v=1"></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="crest" viewBox="0 0 40 44"><path fill-rule="evenodd" d="M2 3H38V25L20 42 2 25Z M5 6V24L20 38 35 24V6Z M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="16" cy="8" r="5"/><path d="M12 12 3 21v-4l7-7m-5 5 3 3"/></symbol>
+    <symbol id="saveIcon" viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-8h10v8"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4"/><circle cx="15" cy="8" r="2"/></symbol>
+  </svg>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="../join/" aria-label="На главную Death Race"><svg><use href="#crest"/></svg>RACE</a>
+    <a class="crumb" href="../utilities/">Состав отрядов</a>
+    <span id="mode">Без ключа</span>
+    <input id="keyFile" type="file" accept=".key" hidden>
+    <button id="access" class="primary" disabled><svg class="ico"><use href="#key"/></svg><span>Открыть с ключом</span></button>
+  </div></header>
+  <main class="wrap">
+    <div class="panel identity">
+      <span class="lines"></span><svg class="shield"><use href="#crest"/></svg>
+      <div class="headline"><div><b>[ RACE ]</b> STALZONE</div><h1>Посещаемость</h1></div>
+      <div class="event">
+        <label>Дата ГВ<input type="date" id="day" required></label>
+        <label>Время, МСК<input type="time" id="start" required></label>
+      </div>
+    </div>
+    <noscript>Для сверки состава включи JavaScript.</noscript>
+    <div class="statusline"><span id="status" role="status">Для сверки с составом и отписками открой RACE.key.</span><button hidden id="reload">Обновить</button></div>
+    <div class="workspace">
+      <div class="sources">
+        <section class="panel">
+          <h2>Таб с ГВ</h2>
+          <div class="pad">
+            <input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            <button type="button" id="drop">
+              <svg class="ico"><use href="#picture"/></svg>
+              <span><strong>Добавить скриншоты</strong><small>Перетащи сюда или вставь через Ctrl+V</small></span>
+            </button>
+            <div id="thumbs"></div>
+            <p id="ocrStatus" class="note" role="status">PNG, JPG или WebP. Распознавание в браузере, скриншоты остаются на устройстве.</p>
+            <label for="seen">Ники из таба</label>
+            <textarea id="seen" rows="4" placeholder="Проверь распознанные ники или вставь список вручную" spellcheck="false"></textarea>
+            <label class="check"><input type="checkbox" id="tabComplete">Я сверил ники со всеми страницами таба</label>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Отписки в Discord</h2>
+          <div class="pad">
+            <p class="note" id="discordStatus">Выбери дату и открой состав с ключом.</p>
+            <div id="discordLinks"></div>
+            <label for="excused">Ники отписавшихся</label>
+            <textarea id="excused" rows="3" placeholder="Допиши или исправь ники после проверки канала" spellcheck="false"></textarea>
+            <label class="check"><input type="checkbox" id="absencesChecked">Я проверил отписки за выбранный день</label>
+          </div>
+        </section>
+      </div>
+      <section class="panel results">
+        <h2>Сверка состава</h2>
+        <div id="filters" aria-label="Фильтр по статусу" role="group"></div>
+        <p id="summary" class="note"></p>
+        <div id="list"></div>
+        <div class="actions">
+          <span id="eventStatus" role="status"></span>
+          <button id="csv" disabled>Скачать CSV</button>
+          <button id="save" class="primary" disabled><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
+        </div>
+      </section>
+    </div>
+    <a class="mobileLink" href="../utilities/">К составу отрядов</a>
+  </main>
+  <dialog id="preview" aria-label="Скриншот таба"><header><h2>Скриншот таба</h2><button class="close" aria-label="Закрыть">×</button></header><img alt="Таб с ГВ"></dialog>
+</body>
+</html>
