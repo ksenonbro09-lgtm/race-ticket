@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://race-stalzone-ticket.simpleocean16.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0e150f">
+  <title>Состав отрядов · RACE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../join/style.css?v=7">
+  <link rel="stylesheet" href="roster.css?v=1">
+  <script defer src="roster.js?v=1"></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="crest" viewBox="0 0 40 44"><path fill-rule="evenodd" d="M2 3H38V25L20 42 2 25Z M5 6V24L20 38 35 24V6Z M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="16" cy="8" r="5"/><path d="M12 12 3 21v-4l7-7m-5 5 3 3"/></symbol>
+    <symbol id="sync" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M4 9a8.4 8.4 0 0 1 16 1M4 14a8.4 8.4 0 0 0 16 1"/></symbol>
+    <symbol id="saveIcon" viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-8h10v8"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6m-6-6h11a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5L9 20l-6 1zm9-9 5 5"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+  </svg>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="../join/" aria-label="На главную Death Race"><svg><use href="#crest"/></svg>RACE</a>
+    <span class="crumb">УТИЛИТЫ</span>
+    <span id="mode"></span>
+    <input id="keyFile" type="file" accept=".key" hidden>
+    <button id="access" class="primary"><svg class="ico"><use href="#key"/></svg><span>Открыть с ключом</span></button>
+  </div></header>
+  <main class="wrap">
+    <div class="panel identity">
+      <span class="lines"></span><svg class="shield"><use href="#crest"/></svg>
+      <div class="headline"><div><b>[ RACE ]</b> STALZONE</div><h1>Состав отрядов</h1></div>
+      <div class="stats"><div><strong id="total">—</strong>В отрядах</div><div><strong id="reserve">—</strong>В резерве</div></div>
+    </div>
+    <div id="demoHint">Показан пример. Для загрузки состава из GitHub выбери файл <b>RACE.key</b>.</div>
+    <div class="controls">
+      <nav id="teams" aria-label="Отряды"></nav>
+      <div class="tools">
+        <label class="find"><svg class="ico"><use href="#search"/></svg><input id="query" type="search" placeholder="Ник, оружие или броня" aria-label="Поиск по составу"></label>
+        <div class="history">
+          <button id="undo" aria-label="Отменить" title="Отменить (Ctrl + Z)"><svg class="ico"><use href="#turn"/></svg></button>
+          <button id="redo" aria-label="Повторить" title="Повторить (Ctrl + Y)"><svg class="ico"><use href="#turn"/></svg></button>
+          <button id="refresh" title="Загрузить из GitHub" aria-label="Обновить"><svg class="ico"><use href="#sync"/></svg></button>
+        </div>
+        <span id="state" role="status"></span>
+        <button id="add"><span class="plus">+</span> Добавить бойца</button>
+        <button id="save" class="primary" title="Сохранить в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
+      </div>
+    </div>
+    <div id="warning" role="alert" hidden></div>
+    <div id="list"></div>
+    <p class="foot">Перетащи строку за точки слева или выбери новое место в карточке бойца. Занятые места меняются местами.</p>
+    <noscript>Для работы с таблицей включи JavaScript.</noscript>
+  </main>
+  <dialog id="card">
+   <form id="member" autocomplete="off">
+    <header><h2 id="caption">Карточка бойца</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
+    <div class="fields">
+      <label>Отряд<select id="group"></select></label><label>Место<select id="slot"></select></label>
+      <p class="wide" id="destination"></p>
+      <label>Позывной<input name="nick" maxlength="40" required></label>
+      <label>Роль<input name="role" maxlength="80"></label>
+      <label>Оружие<input name="weapon" maxlength="80"></label>
+      <label>Броня<input name="armor" maxlength="80"></label>
+      <label>Приведа<input name="hp" maxlength="80"></label>
+      <label>Скорость<input name="speed" maxlength="80"></label>
+      <label>Доп. оружие<input name="extra_weapon" maxlength="80"></label>
+      <label>Доп. броня<input name="extra_armor" maxlength="80"></label>
+      <label>Кувалда<input name="hammer" maxlength="80"></label>
+      <label>Второй ник<input name="alias" maxlength="80"></label>
+      <label class="wide">Примечание<input name="note" maxlength="240"></label>
+      <label class="wide flag"><input type="checkbox" name="check"> Требуется сверка</label>
+      <p class="wide" id="problem" role="alert"></p>
+    </div>
+    <footer><button type="button" id="bench">В резерв</button><button type="button" id="retire">Вывести из состава</button><button class="primary">Применить</button></footer>
+   </form>
+  </dialog>
+  <dialog id="swapDialog">
+    <form id="teamForm">
+      <header><h2>Поменять отряды местами</h2><button type="button" class="close" aria-label="Закрыть">×</button></header>
+      <div class="fields"><p class="wide" id="swapFrom"></p><select class="wide" id="swapTo" aria-label="Второй отряд"></select></div>
+      <footer><button class="primary">Обменять составы</button></footer>
+    </form>
+  </dialog>
+</body></html>

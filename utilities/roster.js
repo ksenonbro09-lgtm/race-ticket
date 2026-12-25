@@ -1,0 +1,311 @@
+'use strict';
+if(window.top!==window.self) { document.body.replaceChildren(); throw Error('Open in a separate tab'); }
+const $=id=>document.getElementById(id);
+const groups=['1 отряд','2 отряд','3 отряд','4 отряд','Ралики','БИО','Колл-отряд','Резерв','Вне состава'];
+const reserve=groups.at(-2),retired=groups.at(-1);
+const fields={nick:'Позывной',role:'Роль',weapon:'Оружие',armor:'Броня',hp:'Приведа',speed:'Скорость'};
+const editable=[...Object.keys(fields),'extra_weapon','extra_armor','hammer','alias','note'];
+const endpoint='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/roster';
+const blank=()=>Object.fromEntries(editable.map(k=>[k,'']));
+function example(){
+ const names=['Орбита','Полюс','Кедр','Маяк','Филин','Дозор','Омут','Тихий','Искра','Ветер','Мрамор','Пик','Лес','Север','Ястреб'];
+ const kits=[['АК-15 +15','Центурион +15','582','142%'],['А-545 +14','СКАТ-10 +14','536','154%'],['ВСС-М +15','Зверобой +15','561','136%'],['FN F2000 +15','Апостол +15','603','130%'],['РПК-16 +14','Гектор +14','574','139%']];
+ return names.map((nick,i)=>{
+   const [weapon,armor,hp,speed]=kits[(i*3+Math.floor(i/5))%5];
+   return {...blank(),nick,group:groups[[0,1,7][Math.floor(i/5)]],slot:i%5+1,player_id:identifier(i+1),ticket_id:'',check:'',weapon,armor,hp,speed,role:['Командир','Штурмовик','Поддержка','Снайпер','Штурмовик'][i%5]};
+ });
+}
+function identifier(n){return 'P'+String(n).padStart(4,'0')}
+let key='',sha='',rows=example(),baseline=JSON.stringify(rows),busy=false,active='',dragged='',editing='',swapping='',conflict=false;
+const past=[],future=[];
+const dirty=()=>JSON.stringify(rows)!==baseline;
+const at=(g,n)=>rows.find(p=>p.group===g&&p.slot===n);
+const byId=id=>rows.find(p=>p.player_id===id);
+const nextId=()=>identifier(1+Math.max(0,...rows.map(p=>Number(p.player_id.slice(1)))));
+const maxSlot=g=>Math.max(0,...rows.filter(p=>p.group===g).map(p=>p.slot));
+function freeSlot(g){let n=1;while(at(g,n))n++;return n}
+function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function icon(name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+ svg.setAttribute('class','ico');use.setAttribute('href','#'+name);svg.append(use);return svg;
+}
+function btn(label,cls,fn,symbol=''){
+ const e=el('button',cls,symbol?'':label);e.type='button';e.title=label;e.setAttribute('aria-label',label);
+ if(symbol)e.append(icon(symbol));e.onclick=fn;return e;
+}
+function warn(msg=''){$('warning').hidden=!msg;$('warning').textContent=msg}
+function status(){
+ const changed=dirty();
+ $('state').textContent=busy?'Связь с GitHub…':conflict?'Файл изменён':changed?(key?'Есть изменения':'Правки в примере'):key?'Сохранено в GitHub':'Без сохранения';
+ $('state').classList.toggle('changed',changed);
+ $('save').disabled=busy||!key||!changed||conflict;
+ $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
+ $('refresh').disabled=busy;$('add').disabled=busy;$('access').disabled=busy;
+ $('list').inert=busy;$('teams').inert=busy;$('query').disabled=busy;
+ $('total').textContent=rows.filter(p=>![reserve,retired].includes(p.group)).length;
+ $('reserve').textContent=rows.filter(p=>p.group===reserve).length;
+ $('mode').textContent=key?'GitHub подключён':'Деморежим';
+ $('mode').classList.toggle('online',!!key);
+ $('access').querySelector('span').textContent=key?'Закрыть состав':'Открыть с ключом';
+ $('access').classList.toggle('primary',!key);
+ $('demoHint').hidden=!!key;
+}
+function remember(prev){
+ if(prev===JSON.stringify(rows))return;
+ past.push(prev);if(past.length>80)past.shift();future.length=0;
+ if(!conflict)warn();status();
+}
+function update(fn){const prev=JSON.stringify(rows);fn();remember(prev);paint()}
+function historyStep(src,dst){
+ if(!src.length||busy)return;
+ dst.push(JSON.stringify(rows));rows=JSON.parse(src.pop());if(!conflict)warn();paint();
+}
+function place(person,g,n){
+ const other=at(g,n);
+ if(other&&other!==person){other.group=person.group;other.slot=person.slot}
+ person.group=g;person.slot=n;
+}
+function valid(list){
+ const names=new Set();
+ for(const p of list){
+  const nick=p.nick.trim().toLowerCase();
+  if(!nick)return 'Укажи позывной каждого бойца.';
+  if(names.has(nick))return 'Такой позывной уже есть в таблице.';
+  names.add(nick);
+  for(const field of editable)if(/^\s*[=+@-]|[\u0000-\u001f\u007f]/.test(p[field]))return 'Проверь поля. Значение не может начинаться со знаков =, +, @ или −.';
+ }
+ return '';
+}
+function makeRow(g,n,p){
+ const tr=el('tr',p?'member':'empty');tr.dataset.pos=n;tr.dataset.group=g;
+ tr.ondragover=e=>{if(dragged){e.preventDefault();e.dataTransfer.dropEffect='move';tr.classList.add('drop')}};
+ tr.ondragleave=e=>{if(!tr.contains(e.relatedTarget))tr.classList.remove('drop')};
+ tr.ondrop=e=>{
+  e.preventDefault();const player=byId(dragged);dragged='';
+  if(player)update(()=>place(player,g,n));
+ };
+ const first=el('td','pos');tr.append(first);
+ const slot=el('span','num',String(n).padStart(2,'0'));
+ if(!p){
+  first.append(slot);
+  const td=el('td');td.colSpan=7;td.append(btn('+  Занять место','emptyAdd',()=>openCard(null,g,n)));tr.append(td);return tr;
+ }
+ const handle=btn('Переместить '+p.nick,'grip',()=>openCard(p));
+ handle.textContent='';
+ handle.draggable=true;handle.ondragstart=e=>{dragged=p.player_id;e.dataTransfer.setData('text/plain',dragged);e.dataTransfer.effectAllowed='move';tr.classList.add('moving')};
+ handle.ondragend=()=>{dragged='';document.querySelectorAll('.drop,.moving').forEach(x=>x.classList.remove('drop','moving'))};
+ first.append(handle,slot);tr.dataset.id=p.player_id;
+ if(p.check){slot.classList.add('flagged');slot.title='Требуется сверка'}
+ for(const [field,title] of Object.entries(fields)){
+  const td=el('td',field),input=el('input');td.append(input);tr.append(td);
+  input.value=p[field];input.placeholder='—';input.maxLength=field==='nick'?40:80;input.autocomplete='off';
+  input.dataset.field=field;input.setAttribute('aria-label',title+' · '+g+' · '+n); input.title=input.value;
+  const commit=()=>{
+    if(!tr.isConnected)return;
+    const value=input.value.trim(),msg=validRow(p,field,value);
+    if(msg){warn(msg);input.value=p[field];return}
+    const prev=JSON.stringify(rows);input.title=input.value=p[field]=value;remember(prev);
+  };
+  input.oninput=()=>{
+   if(key&&!busy&&!conflict){$('save').disabled=false;$('state').textContent='Есть изменения'}
+   $('undo').disabled=false;
+  };
+  input.onblur=()=>{commit();status()};
+  input.onpaste=e=>{
+   const text=e.clipboardData.getData('text/plain').replace(/\r/g,'').replace(/\n$/,'');
+   if(!/[\t\n]/.test(text))return;
+   e.preventDefault();
+   const cells=text.split('\n').map(line=>line.split('\t'));
+   const keys=Object.keys(fields).slice(Object.keys(fields).indexOf(field));
+   const copy=structuredClone(rows);
+   for(const [i,line] of cells.entries()){
+    const target=copy.find(r=>r.group===g&&r.slot===n+i);
+    if(!target||line.length>keys.length||$('query').value){
+     warn('Вставляй данные в занятые строки одного отряда без фильтра. Проверь число столбцов.');return;
+    }
+    for(const [j,value] of line.entries()){
+     if(value.trim().length>(keys[j]==='nick'?40:80)){warn('В таблице есть слишком длинное значение.');return}
+     target[keys[j]]=value.trim();
+    }
+   }
+   const problem=valid(copy);if(problem){warn(problem);return}
+   input.onblur=null;update(()=>{rows=copy});
+  };
+  input.onkeydown=e=>{
+    if(e.key==='Escape'){input.value=p[field];input.blur();return}
+    if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();commit();
+      const column=[...$('list').querySelectorAll('input[data-field="'+field+'"]')];
+      const next=column[column.indexOf(input)+(e.key==='ArrowUp'?-1:1)];
+      if(next){next.focus();next.select()}else input.blur();
+    }
+  };
+ }
+ const end=el('td','actions');
+ end.append(btn('Переместить или изменить '+p.nick,'edit',()=>openCard(p),'edit'));tr.append(end);
+ return tr;
+}
+function validRow(p,field,value){return valid(rows.map(r=>r===p?{...r,[field]:value}:r))}
+function paint(){
+ status();
+ const q=$('query').value.trim().toLowerCase();
+ const old=$('teams').scrollLeft;
+ $('teams').replaceChildren();$('list').replaceChildren();
+ for(const g of ['',...groups]){
+  const tab=btn(g||'Все','tab',()=>{active=g;paint();$('teams').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})});
+  tab.setAttribute('aria-pressed',String(active===g));
+  if(g)tab.append(el('small','',rows.filter(p=>p.group===g).length));
+  $('teams').append(tab);
+ }
+ $('teams').scrollLeft=old;
+ for(const g of groups){
+  if(active?active!==g:g===retired)continue;
+  const all=rows.filter(p=>p.group===g);
+  const matches=all.filter(p=>[p.player_id,...editable.map(k=>p[k])].join(' ').toLowerCase().includes(q));
+  if(q&&!matches.length)continue;
+  const section=el('section','panel squad'),heading=el('div','squadTitle'),h=el('h2','',g);
+  const size=Math.max(5,maxSlot(g));
+  h.append(el('small','',q?matches.length+' из '+all.length:all.length+' / '+size));
+  heading.append(h);
+  if(g!==retired)heading.append(btn('Поменять отряды местами','groupMove',()=>openSwap(g),'swap'));
+  const box=el('div','scroll'),table=el('table');table.setAttribute('aria-label',g);
+  const head=table.createTHead().insertRow();
+  for(const t of ['№',...Object.values(fields),''])head.append(el('th','',t));
+  const body=table.createTBody();
+  for(let n=1;n<=size;n++){
+   const p=at(g,n);
+   if(q&&!matches.includes(p))continue;
+   body.append(makeRow(g,n,p));
+  }
+  box.append(table);section.append(heading,box);$('list').append(section);
+ }
+ if(!$('list').childElementCount)$('list').append(el('p','noResults','В выбранных отрядах ничего не найдено.'));
+}
+function choices(select,values){select.replaceChildren(...values.map(v=>new Option(v,v)))}
+function destinations(preferred){
+ const g=$('group').value;
+ const len=Math.min(300,Math.max(5,maxSlot(g)+1));
+ const points=Array.from({length:len},(_,i)=>i+1).filter(n=>editing||!at(g,n));
+ $('slot').replaceChildren(...points.map(n=>new Option(n+' · '+(at(g,n)?.nick||'Свободно'),n)));
+ $('slot').value=preferred||freeSlot(g);describe();
+}
+function describe(){
+ const other=at($('group').value,Number($('slot').value));
+ $('destination').textContent=other&&other.player_id!==editing?'Обмен местами с '+other.nick:'';
+}
+function openCard(p,g,n){
+ if(busy)return;
+ editing=p?.player_id||'';
+ $('caption').textContent=p?'Карточка бойца · '+editing:'Добавить бойца';
+ $('member').reset();$('problem').textContent='';
+ choices($('group'),p?groups:groups.slice(0,-1));
+ $('group').value=p?.group||g||(active&&active!==retired?active:reserve);
+ destinations(p?.slot||n);
+ for(const k of editable)$('member').elements[k].value=p?.[k]||'';
+ $('member').elements.check.checked=!!p?.check;
+ $('bench').hidden=!p||p.group===reserve;$('retire').hidden=!p||p.group===retired;
+ $('card').showModal();$('member').elements.nick.focus();
+}
+$('group').onchange=()=>destinations();$('slot').onchange=describe;
+for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
+$('bench').onclick=()=>{$('group').value=reserve;destinations()};
+$('retire').onclick=()=>{$('group').value=retired;destinations()};
+$('member').onsubmit=e=>{
+ e.preventDefault();
+ const existing=byId(editing),g=$('group').value,n=Number($('slot').value);
+ const changes=Object.fromEntries(editable.map(k=>[k,e.target.elements[k].value.trim()]));
+ changes.check=e.target.elements.check.checked?'1':'';
+ const player={...(existing||{player_id:nextId(),ticket_id:''}),...changes};
+ const message=valid([...rows.filter(r=>r!==existing),player]);
+ if(message||!n||(!existing&&rows.length>=300)){$('problem').textContent=message||'Нет свободного места.';return}
+ $('card').close();
+ if(active&&active!==g||g===retired)active=g;
+ $('query').value='';
+ update(()=>{
+  if(existing){place(existing,g,n);Object.assign(existing,changes)}
+  else rows.push({...player,group:g,slot:n});
+ });
+ const target=$('list').querySelector('[data-id="'+player.player_id+'"]');
+ target?.scrollIntoView({block:'nearest'});target?.classList.add('recent');
+};
+function openSwap(g){
+ swapping=g;
+ $('swapFrom').textContent=g+' обменяется всеми бойцами с выбранным отрядом. Номера мест сохранятся.';
+ choices($('swapTo'),groups.filter(x=>x!==g&&x!==retired));$('swapDialog').showModal();
+}
+$('teamForm').onsubmit=e=>{
+ e.preventDefault();const other=$('swapTo').value;
+ $('swapDialog').close();
+ update(()=>{for(const r of rows){if(r.group===swapping)r.group=other;else if(r.group===other)r.group=swapping}});
+};
+async function request(secret,body){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
+ try{
+  const res=await fetch(endpoint,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+secret,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error'});
+  if(res.status===409){conflict=true;throw Error('Файл на GitHub уже изменился. Твои правки остались в таблице. Сверь изменения перед обновлением.')}
+  if([401,403].includes(res.status))throw Error('Нет доступа. Выбери действующий файл RACE.key.');
+  if(res.status===422)throw Error('Проверь позывные, номера и места бойцов. GitHub не принял изменения.');
+  if(!res.ok)throw Error('Нет ответа от GitHub. Проверь подключение и повтори попытку.');
+  return await res.json();
+ }finally{clearTimeout(timer)}
+}
+function replace(data,secret){
+ $('member').reset();$('slot').replaceChildren();$('destination').textContent='';$('caption').textContent='Карточка бойца';
+ editing='';dragged='';
+ rows=data.rows;key=secret;sha=data.sha;baseline=JSON.stringify(rows);
+ conflict=false;past.length=0;future.length=0;active='';$('query').value='';
+ warn();paint();
+}
+async function run(fn){
+ if(busy)return;busy=true;warn();status();
+ try{await fn()}catch(err){warn(err.name==='AbortError'||err instanceof TypeError?'Не удалось связаться с сервером. Проверь соединение и обнови данные.':err.message)}
+ finally{busy=false;status()}
+}
+function discard(){return !dirty()||confirm('Отменить несохранённые изменения?')}
+$('access').onclick=()=>{
+ if(key){if(discard())replace({rows:example(),sha:''},'')}
+ else $('keyFile').click();
+};
+$('keyFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file||!discard())return;
+ await run(async()=>{
+  if(file.size>100||!file.name.toLowerCase().endsWith('.key'))throw Error('Выбери файл RACE.key.');
+  const secret=(await file.text()).trim();
+  if(!/^[a-f0-9]{64}$/.test(secret))throw Error('Проверь формат файла RACE.key.');
+  replace(await request(secret),secret);
+ });
+};
+$('save').onclick=()=>{
+ if(busy||!key||!dirty()||conflict)return;
+ const problem=valid(rows);if(problem){warn(problem);return}
+ run(async()=>{
+  const saved=await request(key,{sha,rows});
+  sha=saved.sha;baseline=JSON.stringify(rows);
+  past.length=0;future.length=0;
+ });
+};
+$('refresh').onclick=()=>{
+ if(!discard())return;
+ if(!key){replace({rows:example(),sha:''},'');return}
+ run(async()=>replace(await request(key),key));
+};
+$('query').oninput=paint;
+$('undo').onclick=()=>historyStep(past,future);
+$('redo').onclick=()=>historyStep(future,past);
+$('add').onclick=()=>openCard();
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||document.querySelector('dialog[open]'))return;
+ if(e.code==='KeyS'){e.preventDefault();document.activeElement.blur();$('save').click()}
+ if(e.target.tagName==='INPUT')return;
+ if(e.code==='KeyZ'||e.code==='KeyY'){
+  e.preventDefault();$(e.code==='KeyY'||e.shiftKey?'redo':'undo').click();
+ }
+});
+window.addEventListener('beforeunload',event=>{
+ if(key&&(dirty()||busy||document.activeElement?.dataset.field)){event.preventDefault();event.returnValue=true}
+});
+window.addEventListener('pagehide',()=>{
+ if(key){document.querySelector('dialog[open]')?.close();replace({rows:example(),sha:''},'')}
+});
+paint();
