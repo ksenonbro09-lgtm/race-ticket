@@ -1,0 +1,12 @@
+main { display:block; width:min(100%,960px) }
+.identity { padding:24px; flex-direction:column; align-items:start; gap:9px }
+a { color:var(--brass); text-decoration:none; font-weight:700; letter-spacing:.11em }
+h1 { font-size:clamp(25px,4vw,36px) }
+#number { font:600 16px monospace; color:var(--accent) }
+.viewer { padding:20px; margin-top:14px }
+p { color:var(--muted); line-height:1.55 }
+button { margin-top:16px; width:100%; min-height:46px; font:600 16px 'Segoe UI',sans-serif; border:1px solid var(--line); background:var(--panel,#293825); color:var(--bone) }
+button.apply { min-height:54px; font-size:18px }
+button:disabled { opacity:.5 }
+img { display:block; margin-top:12px; width:100% }
+[hidden]{display:none!important}

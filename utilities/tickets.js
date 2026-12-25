@@ -30,7 +30,7 @@ $('ticketNumber').oninput=()=>{$('inbox').value=''};
 $('ticketForm').onsubmit=async e=>{
  e.preventDefault();
  const session=ticketSession;
- const id=$('ticketNumber').value.toUpperCase().match(/(?:^|\/)(RACE-[0-9A-F]{16})(?:\.PNG)?(?:$|[?#])/i)?.[1];
+ const id=$('ticketNumber').value.toUpperCase().match(/(?:^|[\/#])(RACE-[0-9A-F]{16})(?:\.PNG)?(?:$|[?#])/i)?.[1];
  if(!id){$('ticketInfo').textContent='Нужен номер RACE- и 16 символов или ссылка на PNG.';return}
  $('loadTicket').disabled=true;$('ticketInfo').textContent='Получение анкеты…';
  try{

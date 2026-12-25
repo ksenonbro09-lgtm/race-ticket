@@ -9,7 +9,7 @@ const editable=[...Object.keys(fields),'extra_weapon','extra_armor','hammer','al
 const gearKinds={weapon:'gun',armor:'armor',extra_weapon:'gun',extra_armor:'armor'};
 const shownFields=()=>expanded?fields:{nick:fields.nick};
 let expanded=false,horizontal=true,sourceTicket=null;
-const endpoint='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/roster';
+const endpoint='/api/roster';
 const blank=()=>Object.fromEntries(editable.map(k=>[k,'']));
 function identifier(n){return 'P'+String(n).padStart(4,'0')}
 let key='',sha='',rows=[],baseline=snapshot(),busy=false,active='',dragged='',editing='',swapping='',conflict=false;

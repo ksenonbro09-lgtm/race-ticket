@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0e150f"><title>RACE — Тикет бойца</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="referrer" content="same-origin"><script src="brand.js" data-page="ticket"></script><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0e150f"><title>RACE — Тикет бойца</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -21,13 +21,13 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 #accepted:focus{outline:none}
 #receipt a{color:var(--a);text-underline-offset:4px}
 </style>
-<link rel="stylesheet" href="join/reveal.css?v=1">
+<link rel="stylesheet" href="../join/reveal.css?v=1">
 </head>
 <body class="ticket-page">
 <button type="button" class="reveal-start" hidden><span>Нажми в любом месте</span></button>
-<header><nav><a class="home" href="https://ksenonbro09-lgtm.github.io/race-ticket/join/" aria-label="RACE — на главную Death Race" title="На главную Death Race"><svg aria-hidden="true" width="37" height="42" viewBox="0 0 40 44"><path fill="var(--brass)" d="M2 3H38V25L20 42 2 25Z"/><path fill="#0e150f" d="M5 6H35V24L20 38 5 24Z"/><path fill="var(--brass)" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b></a><span>DEATH RACE</span><small>STALZONE / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
+<header><nav><a class="home" href="../join/" aria-label="RACE — на главную Death Race" title="На главную Death Race"><svg aria-hidden="true" width="37" height="42" viewBox="0 0 40 44"><path fill="var(--brass)" d="M2 3H38V25L20 42 2 25Z"/><path fill="#0e150f" d="M5 6H35V24L20 38 5 24Z"/><path fill="var(--brass)" fill-rule="evenodd" d="M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></svg><b>RACE</b></a><span>DEATH RACE</span><small>STALZONE / ПОДРАЗДЕЛЕНИЕ</small></nav></header>
 <main data-ticket>
-<script src="join/reveal.js?v=1"></script>
+<script src="../join/reveal.js?v=1"></script>
 <form id="form">
 <h1>Тикет бойца</h1><p>Заполни анкету и прикрепи скриншоты. Поля со <em>✱</em> обязательны.</p>
 <section class="panel"><h2><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="5.5" r="3.5"/><path d="M3 18V16Q3 11 10 11T17 16V18Z"/></svg>Профиль</h2>
@@ -50,7 +50,7 @@ main{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3vw,48px);padd
 <section id="receipt" hidden aria-labelledby="accepted">
 <h1 id="accepted" tabindex="-1">Тикет отправлен</h1>
 <strong id="receiptId"></strong>
-<a href="https://ksenonbro09-lgtm.github.io/race-ticket/join/">На главную Death Race</a>
+<a href="../join/">На главную Death Race</a>
 </section></main>
 <dialog id="dialog"><strong>Очистить анкету и убрать скриншоты?</strong><br><br><button id="cancel">Отмена</button> <button id="clear">Очистить</button></dialog>
 <script>
@@ -2371,7 +2371,7 @@ const current=readSession().match(/^(RACE-[0-9A-F]{16})(?:-sent)?$/);
 const ticketId=current?current[1]:'RACE-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
 if(!current)writeSession(ticketId);
 const qrMatrix=qrcode(0,'M');
-qrMatrix.addData('https://github.com/ksenonbro09-lgtm/race-archive/blob/main/tickets/ticket-intake/'+ticketId+'.png');
+qrMatrix.addData('https://death-race.simpleocean16.chatgpt.site/archive/#'+ticketId);
 qrMatrix.make();
 function archiveFooter(H){
  const count=qrMatrix.getModuleCount(),side=(count+8)*5,left=1154-side,top=H-side-24;
@@ -2452,7 +2452,7 @@ function valid(){
  }
  if(!pics.length){$('info').textContent=$('msg').textContent='Добавь хотя бы один скриншот снаряжения.';$('drop').focus();return false}return true}
 const png=()=>new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
-const intake='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/tickets/';
+const intake='/api/tickets/';
 let sent=false;
 function lockForm(locked){
  busy=locked;

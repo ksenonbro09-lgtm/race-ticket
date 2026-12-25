@@ -1,7 +1,7 @@
 # Death Race · STALZONE
 
-[Главная](https://ksenonbro09-lgtm.github.io/race-ticket/join/) · [Подать тикет](https://ksenonbro09-lgtm.github.io/race-ticket/)
+[Главная](https://death-race.simpleocean16.chatgpt.site/join/) · [Подать тикет](https://death-race.simpleocean16.chatgpt.site/ticket/)
 
 ## [Утилиты](utilities/)
 
-[Редактор отрядов](https://ksenonbro09-lgtm.github.io/race-ticket/utilities/) позволяет распределять бойцов по отрядам и менять их снаряжение. Без ключа доступен демонстрационный состав.
+[Редактор отрядов](https://death-race.simpleocean16.chatgpt.site/utilities/) позволяет распределять бойцов по отрядам и менять их снаряжение. Без ключа доступен демонстрационный состав.
