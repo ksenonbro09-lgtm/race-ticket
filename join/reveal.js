@@ -16,7 +16,7 @@
     if (navigation === 'back_forward') return true;
     if (navigation === 'reload' || !document.referrer) return false;
     const from = new URL(document.referrer);
-    const other = new URL(ticket ? '../join/' : '../ticket/', location.href);
+    const other = new URL(ticket ? './join/' : '../', location.href);
     return from.origin === other.origin && [other.pathname, other.pathname + 'index.html'].includes(from.pathname);
   }
 
