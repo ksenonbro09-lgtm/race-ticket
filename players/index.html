@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0e150f">
+  <title>Карточки бойцов · RACE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../join/style.css?v=8">
+  <link rel="stylesheet" href="../utilities/roster.css?v=4">
+  <link rel="stylesheet" href="players.css?v=1">
+  <script defer src="players.js?v=1"></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="crest" viewBox="0 0 40 44"><path fill-rule="evenodd" d="M2 3H38V25L20 42 2 25Z M5 6V24L20 38 35 24V6Z M10 10H30V23H23L29 28 25 32 15 21V29L10 24ZM15 14V18H25V14Z"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="16" cy="8" r="5"/><path d="M12 12 3 21v-4l7-7m-5 5 3 3"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M4 10h16v12H4zM7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+  </svg>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="../join/" aria-label="На главную Death Race"><svg><use href="#crest"/></svg>RACE</a>
+    <nav><a href="../utilities/">Состав отрядов</a><a href="../attendance/">Посещаемость</a></nav>
+    <span id="mode">Без ключа</span>
+    <button id="access" hidden>Закрыть доступ</button>
+  </div></header>
+  <main class="wrap">
+    <div class="panel identity">
+      <span class="lines"></span><svg class="shield"><use href="#crest"/></svg>
+      <div class="headline"><div><b>[ RACE ]</b> STALZONE</div><h1>Карточки бойцов</h1></div>
+      <label id="searchBox" hidden><svg class="ico"><use href="#lens"/></svg>
+        <input id="query" type="search" aria-label="Ник, второй ник или код" placeholder="Ник, второй ник или код" maxlength="80" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <section class="panel" id="gate">
+      <svg class="ico"><use href="#lock"/></svg>
+      <div><h2>Закрытый раздел</h2><p>Выбери <b>RACE.key</b> от редактора отрядов. Ключ действует до закрытия страницы.</p></div>
+      <input id="keyFile" type="file" accept=".key" hidden>
+      <button id="unlock" class="primary" disabled><svg class="ico"><use href="#key"/></svg>Открыть с ключом</button>
+      <noscript>Для поиска включи JavaScript.</noscript>
+    </section>
+    <p id="notice" role="status"></p>
+    <div id="workspace" hidden>
+      <div class="bar"><button id="back" hidden>← Все бойцы</button><span id="count"></span><button id="refresh">Обновить</button></div>
+      <div id="results"></div>
+      <article id="profile" class="panel" hidden>
+        <div id="person"></div>
+        <div id="numbers"></div>
+        <div id="views" aria-label="Разделы карточки">
+          <button data-view="gear">Снаряжение</button>
+          <button data-view="events">Выходы</button>
+          <button data-view="absences">Отписки</button>
+          <button data-view="ticket">Тикет</button>
+        </div>
+        <div id="content"></div>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
