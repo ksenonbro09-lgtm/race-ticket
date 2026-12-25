@@ -66,8 +66,7 @@ h2:after{display:none}
 .squad th {height:35px;background:#111a14;font-size:13px;padding:0 10px;font-weight:500;color:#acb99e}
 .squad th:first-child {width:69px;text-align:right;padding-right:13px}
 .squad th:nth-child(2){width:18%}
-.squad th:nth-child(3){width:14%}
-.squad th:nth-child(6),.squad th:nth-child(7){width:10%}
+.squad th:nth-child(5),.squad th:nth-child(6){width:11%}
 .squad th:last-child{width:48px}
 .squad td+td:not(.actions){border-left:1px solid #2a3629}
 .squad td input{font-size:15px;color:#dcdfcd;display:block;width:100%;height:41px;padding:0 10px;background:transparent;outline:0;text-overflow:ellipsis}
@@ -149,12 +148,10 @@ dialog .primary{margin-left:auto}
  .squad .grip{display:none}
  .squad td.actions{grid-area:1/4}
  td.nick{grid-area:1/2/2/4}
- td.role{grid-area:2/2/3/4}
- td.weapon{grid-area:3/2}
- td.armor{grid-area:3/3/4/5}
- td.hp{grid-area:4/2}
- td.speed{grid-area:4/3/5/5}
- td.role:before{content:'Роль'}
+ td.weapon{grid-area:2/2}
+ td.armor{grid-area:2/3/3/5}
+ td.hp{grid-area:3/2}
+ td.speed{grid-area:3/3/4/5}
  td.hp:before{content:'Приведа'}
  td.speed:before{content:'Скорость'}
  td.weapon:before{content:'Оружие'}

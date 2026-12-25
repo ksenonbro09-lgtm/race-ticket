@@ -3,8 +3,11 @@ if(window.top!==window.self) { document.body.replaceChildren(); throw Error('Ope
 const $=id=>document.getElementById(id);
 const groups=['1 отряд','2 отряд','3 отряд','4 отряд','Ралики','БИО','Колл-отряд','Резерв','Вне состава'];
 const reserve=groups.at(-2),retired=groups.at(-1);
-const fields={nick:'Позывной',role:'Роль',weapon:'Оружие',armor:'Броня',hp:'Приведа',speed:'Скорость'};
-const editable=[...Object.keys(fields),'extra_weapon','extra_armor','hammer','alias','note'];
+const fields={nick:'Ник',weapon:'Оружие',armor:'Броня',hp:'Приведа',speed:'Скорость'};
+const editable=[...Object.keys(fields),'extra_weapon','extra_armor','hammer','alias','note','boost','extras'];
+const gearKinds={weapon:'gun',armor:'armor',extra_weapon:'gun',extra_armor:'armor'};
+const shownFields=()=>expanded?fields:{nick:fields.nick};
+let expanded=false,horizontal=true,sourceTicket=null;
 const endpoint='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/roster';
 const blank=()=>Object.fromEntries(editable.map(k=>[k,'']));
 function example(){
@@ -12,7 +15,7 @@ function example(){
  const kits=[['АК-15 +15','Центурион +15','582','142%'],['А-545 +14','СКАТ-10 +14','536','154%'],['ВСС-М +15','Зверобой +15','561','136%'],['FN F2000 +15','Апостол +15','603','130%'],['РПК-16 +14','Гектор +14','574','139%']];
  return names.map((nick,i)=>{
    const [weapon,armor,hp,speed]=kits[(i*3+Math.floor(i/5))%5];
-   return {...blank(),nick,group:groups[[0,1,7][Math.floor(i/5)]],slot:i%5+1,player_id:identifier(i+1),ticket_id:'',check:'',weapon,armor,hp,speed,role:['Командир','Штурмовик','Поддержка','Снайпер','Штурмовик'][i%5]};
+   return {...blank(),nick,group:groups[[0,1,7][Math.floor(i/5)]],slot:i%5+1,player_id:identifier(i+1),ticket_id:'',check:'',weapon,armor,hp,speed,role:''};
  });
 }
 function identifier(n){return 'P'+String(n).padStart(4,'0')}
@@ -41,6 +44,7 @@ function status(){
  $('save').disabled=busy||!key||!changed||conflict;
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
  $('refresh').disabled=busy;$('add').disabled=busy;$('access').disabled=busy;
+ $('import').disabled=busy;$('divider').disabled=busy;document.querySelector('.switches').inert=busy;
  $('list').inert=busy;$('teams').inert=busy;$('query').disabled=busy;
  $('total').textContent=rows.filter(p=>![reserve,retired].includes(p.group)).length;
  $('reserve').textContent=rows.filter(p=>p.group===reserve).length;
@@ -69,37 +73,44 @@ function valid(list){
  const names=new Set();
  for(const p of list){
   const nick=p.nick.trim().toLowerCase();
-  if(!nick)return 'Укажи позывной каждого бойца.';
-  if(names.has(nick))return 'Такой позывной уже есть в таблице.';
+  if(!nick)return 'Укажи ник каждого бойца.';
+  if(names.has(nick))return 'Такой ник уже есть в таблице.';
   names.add(nick);
   for(const field of editable)if(/^\s*[=+@-]|[\u0000-\u001f\u007f]/.test(p[field]))return 'Проверь поля. Значение не может начинаться со знаков =, +, @ или −.';
  }
  return '';
 }
-function makeRow(g,n,p){
- const tr=el('tr',p?'member':'empty');tr.dataset.pos=n;tr.dataset.group=g;
+function dropTarget(tr,g,n){
+ tr.dataset.pos=n;tr.dataset.group=g;
  tr.ondragover=e=>{if(dragged){e.preventDefault();e.dataTransfer.dropEffect='move';tr.classList.add('drop')}};
  tr.ondragleave=e=>{if(!tr.contains(e.relatedTarget))tr.classList.remove('drop')};
  tr.ondrop=e=>{
   e.preventDefault();const player=byId(dragged);dragged='';
   if(player)update(()=>place(player,g,n));
  };
+}
+function dragSource(handle,tr,p){
+ handle.draggable=true;handle.ondragstart=e=>{dragged=p.player_id;e.dataTransfer.setData('text/plain',dragged);e.dataTransfer.effectAllowed='move';tr.classList.add('moving')};
+ handle.ondragend=()=>{dragged='';document.querySelectorAll('.drop,.moving').forEach(x=>x.classList.remove('drop','moving'))};
+}
+function makeRow(g,n,p){
+ const tr=el('tr',p?'member':'empty');dropTarget(tr,g,n);
  const first=el('td','pos');tr.append(first);
  const slot=el('span','num',String(n).padStart(2,'0'));
  if(!p){
   first.append(slot);
-  const td=el('td');td.colSpan=7;td.append(btn('+  Занять место','emptyAdd',()=>openCard(null,g,n)));tr.append(td);return tr;
+  const td=el('td');td.colSpan=Object.keys(shownFields()).length+1;td.append(btn('+  Занять место','emptyAdd',()=>openCard(null,g,n)));tr.append(td);return tr;
  }
  const handle=btn('Переместить '+p.nick,'grip',()=>openCard(p));
  handle.textContent='';
- handle.draggable=true;handle.ondragstart=e=>{dragged=p.player_id;e.dataTransfer.setData('text/plain',dragged);e.dataTransfer.effectAllowed='move';tr.classList.add('moving')};
- handle.ondragend=()=>{dragged='';document.querySelectorAll('.drop,.moving').forEach(x=>x.classList.remove('drop','moving'))};
+ dragSource(handle,tr,p);
  first.append(handle,slot);tr.dataset.id=p.player_id;
  if(p.check){slot.classList.add('flagged');slot.title='Требуется сверка'}
- for(const [field,title] of Object.entries(fields)){
+ for(const [field,title] of Object.entries(shownFields())){
   const td=el('td',field),input=el('input');td.append(input);tr.append(td);
   input.value=p[field];input.placeholder='—';input.maxLength=field==='nick'?40:80;input.autocomplete='off';
   input.dataset.field=field;input.setAttribute('aria-label',title+' · '+g+' · '+n); input.title=input.value;
+  if(gearKinds[field])window.bindRosterGear?.(input,gearKinds[field]);
   const commit=()=>{
     if(!tr.isConnected)return;
     const value=input.value.trim(),msg=validRow(p,field,value);
@@ -116,7 +127,7 @@ function makeRow(g,n,p){
    if(!/[\t\n]/.test(text))return;
    e.preventDefault();
    const cells=text.split('\n').map(line=>line.split('\t'));
-   const keys=Object.keys(fields).slice(Object.keys(fields).indexOf(field));
+   const keys=Object.keys(shownFields()).slice(Object.keys(shownFields()).indexOf(field));
    const copy=structuredClone(rows);
    for(const [i,line] of cells.entries()){
     const target=copy.find(r=>r.group===g&&r.slot===n+i);
@@ -132,6 +143,7 @@ function makeRow(g,n,p){
    input.onblur=null;update(()=>{rows=copy});
   };
   input.onkeydown=e=>{
+    if(e.defaultPrevented)return;
     if(e.key==='Escape'){input.value=p[field];input.blur();return}
     if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){
       e.preventDefault();commit();
@@ -158,6 +170,8 @@ function paint(){
   $('teams').append(tab);
  }
  $('teams').scrollLeft=old;
+ syncLayout();
+ if(horizontal){drawBoard(q);return}
  for(const g of groups){
   if(active?active!==g:g===retired)continue;
   const all=rows.filter(p=>p.group===g);
@@ -170,7 +184,7 @@ function paint(){
   if(g!==retired)heading.append(btn('Поменять отряды местами','groupMove',()=>openSwap(g),'swap'));
   const box=el('div','scroll'),table=el('table');table.setAttribute('aria-label',g);
   const head=table.createTHead().insertRow();
-  for(const t of ['№',...Object.values(fields),''])head.append(el('th','',t));
+  for(const t of ['№',...Object.values(shownFields()),''])head.append(el('th','',t));
   const body=table.createTBody();
   for(let n=1;n<=size;n++){
    const p=at(g,n);
@@ -193,8 +207,9 @@ function describe(){
  const other=at($('group').value,Number($('slot').value));
  $('destination').textContent=other&&other.player_id!==editing?'Обмен местами с '+other.nick:'';
 }
-function openCard(p,g,n){
+function openCard(p,g,n,ticket=null){
  if(busy)return;
+ sourceTicket=ticket;
  editing=p?.player_id||'';
  $('caption').textContent=p?'Карточка бойца · '+editing:'Добавить бойца';
  $('member').reset();$('problem').textContent='';
@@ -202,6 +217,9 @@ function openCard(p,g,n){
  $('group').value=p?.group||g||(active&&active!==retired?active:reserve);
  destinations(p?.slot||n);
  for(const k of editable)$('member').elements[k].value=p?.[k]||'';
+ if(ticket)for(const k of editable)if(ticket[k])$('member').elements[k].value=ticket[k];
+ $('linked').textContent=ticket?'Из тикета '+ticket.ticket_id+(p?' · обновление данных бойца':''):p?.ticket_id||'';
+ cardMode(expanded||!!ticket);
  $('member').elements.check.checked=!!p?.check;
  $('bench').hidden=!p||p.group===reserve;$('retire').hidden=!p||p.group===retired;
  $('card').showModal();$('member').elements.nick.focus();
@@ -215,7 +233,11 @@ $('member').onsubmit=e=>{
  const existing=byId(editing),g=$('group').value,n=Number($('slot').value);
  const changes=Object.fromEntries(editable.map(k=>[k,e.target.elements[k].value.trim()]));
  changes.check=e.target.elements.check.checked?'1':'';
- const player={...(existing||{player_id:nextId(),ticket_id:''}),...changes};
+ if(sourceTicket){
+  if(changes.nick.toLowerCase()!==sourceTicket.nick.toLowerCase()){$('problem').textContent='Для привязки укажи ник из тикета.';return}
+  changes.ticket_id=sourceTicket.ticket_id;
+ }
+ const player={...(existing||{player_id:nextId(),ticket_id:'',role:''}),...changes};
  const message=valid([...rows.filter(r=>r!==existing),player]);
  if(message||!n||(!existing&&rows.length>=300)){$('problem').textContent=message||'Нет свободного места.';return}
  $('card').close();
@@ -238,20 +260,21 @@ $('teamForm').onsubmit=e=>{
  $('swapDialog').close();
  update(()=>{for(const r of rows){if(r.group===swapping)r.group=other;else if(r.group===other)r.group=swapping}});
 };
-async function request(secret,body){
+async function request(secret,body,query=''){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
  try{
-  const res=await fetch(endpoint,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+secret,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error'});
+  const res=await fetch(endpoint+query,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+secret,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error'});
   if(res.status===409){conflict=true;throw Error('Файл на GitHub уже изменился. Твои правки остались в таблице. Сверь изменения перед обновлением.')}
   if([401,403].includes(res.status))throw Error('Нет доступа. Выбери действующий файл RACE.key.');
-  if(res.status===422)throw Error('Проверь позывные, номера и места бойцов. GitHub не принял изменения.');
+  if(res.status===404&&query)throw Error('Тикет не найден среди принятых анкет. Проверь номер.');
+  if(res.status===422)throw Error('Проверь ники, номера тикетов и места бойцов. Изменения не сохранены.');
   if(!res.ok)throw Error('Нет ответа от GitHub. Проверь подключение и повтори попытку.');
   return await res.json();
  }finally{clearTimeout(timer)}
 }
 function replace(data,secret){
  $('member').reset();$('slot').replaceChildren();$('destination').textContent='';$('caption').textContent='Карточка бойца';
- editing='';dragged='';
+ editing='';dragged='';sourceTicket=null;clearTickets();$('linked').textContent='';
  rows=data.rows;key=secret;sha=data.sha;baseline=JSON.stringify(rows);
  conflict=false;past.length=0;future.length=0;active='';$('query').value='';
  warn();paint();
@@ -308,4 +331,4 @@ window.addEventListener('beforeunload',event=>{
 window.addEventListener('pagehide',()=>{
  if(key){document.querySelector('dialog[open]')?.close();replace({rows:example(),sha:''},'')}
 });
-paint();
+document.addEventListener('DOMContentLoaded',paint,{once:true});

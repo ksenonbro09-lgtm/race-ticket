@@ -10,8 +10,14 @@
   <title>Состав отрядов · RACE</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=7">
-  <link rel="stylesheet" href="roster.css?v=1">
-  <script defer src="roster.js?v=1"></script>
+  <link rel="stylesheet" href="roster.css?v=2">
+  <link rel="stylesheet" href="layout.css?v=2">
+  <link rel="stylesheet" href="gear.css?v=2">
+  <script defer src="catalog.js?v=2"></script>
+  <script defer src="gear.js?v=2"></script>
+  <script defer src="roster.js?v=2"></script>
+  <script defer src="layout.js?v=2"></script>
+  <script defer src="tickets.js?v=2"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -39,6 +45,15 @@
       <div class="stats"><div><strong id="total">—</strong>В отрядах</div><div><strong id="reserve">—</strong>В резерве</div></div>
     </div>
     <div id="demoHint">Показан пример. Для загрузки состава из GitHub выбери файл <b>RACE.key</b>.</div>
+    <div class="switches">
+      <div class="choices" aria-label="Настройка состава" role="group">
+        <button id="simple">Упрощённая</button><button id="advanced">Расширенная</button>
+      </div>
+      <div class="choices" aria-label="Расположение отрядов" role="group">
+        <button id="board">По горизонтали</button><button id="vertical">По вертикали</button>
+      </div>
+      <button id="export" title="Скачать картинку с никами для Discord">Состав в PNG</button>
+    </div>
     <div class="controls">
       <nav id="teams" aria-label="Отряды"></nav>
       <div class="tools">
@@ -49,37 +64,55 @@
           <button id="refresh" title="Загрузить из GitHub" aria-label="Обновить"><svg class="ico"><use href="#sync"/></svg></button>
         </div>
         <span id="state" role="status"></span>
+        <button id="import">Из тикета</button>
         <button id="add"><span class="plus">+</span> Добавить бойца</button>
         <button id="save" class="primary" title="Сохранить в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
       </div>
     </div>
+    <button id="divider" title="Потяни вверх для горизонтального вида, вниз для вертикального или нажми" aria-label="Сменить расположение отрядов"><span></span></button>
     <div id="warning" role="alert" hidden></div>
     <div id="list"></div>
-    <p class="foot">Перетащи строку за точки слева или выбери новое место в карточке бойца. Занятые места меняются местами.</p>
+    <p class="foot" id="tip"></p>
     <noscript>Для работы с таблицей включи JavaScript.</noscript>
   </main>
   <dialog id="card">
    <form id="member" autocomplete="off">
     <header><h2 id="caption">Карточка бойца</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
+    <div class="cardModes choices"><button type="button" id="quickCard">Упрощённая</button><button type="button" id="fullCard">Расширенная</button></div>
     <div class="fields">
-      <label>Отряд<select id="group"></select></label><label>Место<select id="slot"></select></label>
+      <label class="wide">Ник<input name="nick" maxlength="40" required></label>
+      <label id="groupLabel">Отряд<select id="group"></select></label><label id="slotLabel">Место<select id="slot"></select></label>
       <p class="wide" id="destination"></p>
-      <label>Позывной<input name="nick" maxlength="40" required></label>
-      <label>Роль<input name="role" maxlength="80"></label>
+      <p class="wide" id="linked"></p>
+      <div id="advancedFields" class="wide">
       <label>Оружие<input name="weapon" maxlength="80"></label>
       <label>Броня<input name="armor" maxlength="80"></label>
       <label>Приведа<input name="hp" maxlength="80"></label>
       <label>Скорость<input name="speed" maxlength="80"></label>
+      <label>Приведа с бустом<input name="boost" maxlength="80"></label>
+      <label>Доп. снаряжение<input name="extras" maxlength="80"></label>
       <label>Доп. оружие<input name="extra_weapon" maxlength="80"></label>
       <label>Доп. броня<input name="extra_armor" maxlength="80"></label>
       <label>Кувалда<input name="hammer" maxlength="80"></label>
       <label>Второй ник<input name="alias" maxlength="80"></label>
       <label class="wide">Примечание<input name="note" maxlength="240"></label>
       <label class="wide flag"><input type="checkbox" name="check"> Требуется сверка</label>
+      </div>
       <p class="wide" id="problem" role="alert"></p>
     </div>
     <footer><button type="button" id="bench">В резерв</button><button type="button" id="retire">Вывести из состава</button><button class="primary">Применить</button></footer>
    </form>
+  </dialog>
+  <dialog id="tickets">
+    <form id="ticketForm" autocomplete="off">
+      <header><h2>Добавить из тикета</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
+      <div class="fields">
+        <label class="wide">Последние тикеты<select id="inbox"></select></label>
+        <label class="wide">Номер или ссылка на тикет<input id="ticketNumber" placeholder="RACE-…" maxlength="350" required></label>
+        <p id="ticketInfo" class="wide" role="status"></p>
+      </div>
+      <footer><button class="primary" id="loadTicket">Заполнить карточку</button></footer>
+    </form>
   </dialog>
   <dialog id="swapDialog">
     <form id="teamForm">
