@@ -1,0 +1,110 @@
+/* Без сценария страница остаётся открытой. */
+.reveal-start {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: radial-gradient(ellipse at center, #08110980, transparent 64%);
+  color: var(--bone);
+  font: 600 clamp(14px, 1.5vw, 18px)/1.4 "Segoe UI", Arial, sans-serif;
+  letter-spacing: .04em;
+  place-items: center;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.reveal-start:hover { filter: none }
+.panels-ready .reveal-start:not([hidden]) {
+  display: grid;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 160ms ease-out, visibility 0s 160ms;
+}
+.panels-ready.panels-intro .reveal-start:not([hidden]) {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: none;
+}
+.reveal-start span {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 20px);
+  text-shadow: 0 2px 6px #0008;
+}
+.reveal-start span::before, .reveal-start span::after {
+  content: "";
+  width: clamp(28px, 7vw, 94px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--brass) 78%, transparent 79% 88%, var(--accent) 89%);
+}
+.reveal-start span::after { transform: scaleX(-1) }
+.reveal-start:focus-visible { outline: none }
+.reveal-start:focus-visible span { outline: 2px solid var(--accent); outline-offset: 8px }
+
+.ticket-page { --accent: var(--a) }
+.ticket-page #form section:focus-within { z-index: 3 }
+@media (max-width: 850px) {
+  .ticket-page aside.panel { position: relative; top: auto }
+}
+/* A translucent blurred copy keeps small labels legible at any pixel density. */
+.panel-haze {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  opacity: var(--haze, .34);
+}
+.panels-ready :is(.panel, .apply) {
+  opacity: .87;
+  --lit-shadow: var(--edge, inset 0 1px #ffffff06), 0 10px 24px -8px #92e77952, 0 2px 7px #92e77919;
+}
+.panels-ready .identity { --edge: inset 5px 0 var(--brass), inset 0 1px #ffffff09 }
+.panels-ready .apply { --edge: inset 0 1px #e2ffbc52 }
+.panels-ready aside.panel { --lit-shadow: none }
+.panels-ready aside.panel canvas {
+  filter: drop-shadow(0 10px 12px #0005) var(--card-glow, drop-shadow(0 6px 10px transparent));
+}
+
+.panels-ready :is(.panel, .apply):is(:focus-visible, :has(:focus-visible), .is-active) {
+  opacity: 1;
+  filter: none;
+  box-shadow: var(--lit-shadow);
+  --card-glow: drop-shadow(0 6px 10px #92e77942);
+  --panel-time: 170ms;
+  --haze: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .panels-ready :is(.panel, .apply):hover {
+    opacity: 1;
+    filter: none;
+    box-shadow: var(--lit-shadow);
+    --card-glow: drop-shadow(0 6px 10px #92e77942);
+    --panel-time: 170ms;
+    --haze: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panels-ready :is(.panel, .apply, .complaint),
+  .panels-ready .ticket-page :is(header, #form > h1, #form > p, #resetAll) {
+    transition: opacity var(--panel-time, 300ms) ease-out, filter var(--panel-time, 300ms) ease-out, box-shadow 220ms ease;
+  }
+  .panels-ready aside.panel canvas { transition: filter 220ms ease }
+  .panel-haze { transition: opacity var(--panel-time, 300ms) ease-out }
+}
+.panels-ready.panels-intro :is(.panel, .apply, .complaint),
+.panels-ready.panels-intro .ticket-page :is(header, #form > h1, #form > p, #resetAll) {
+  opacity: .16;
+  filter: blur(5px);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panels-ready .reveal-start:not([hidden]) { transition: none }
+}
