@@ -15,6 +15,56 @@ if(location.hostname.endsWith('.github.io')){
  const complete=()=>$('tabComplete').checked&&$('absencesChecked').checked;
  let absenceVersion=null,key='',sha='',players=[],events=[],filter=0,busy=false,reading=false,day='',saved='',results=[];
  const manual=new Map(),shots=new Map(),names=new Map();
+ const linkedAbsences=new Set(),card=$('absenceCard'),body=$('absenceBody');
+ let detailRoster='',detailRequest=null;
+ function clearDetail(){
+  detailRequest?.abort();detailRequest=null;
+  body.replaceChildren();$('absenceTitle').textContent='';
+ }
+ card.querySelector('.close').onclick=()=>card.close();
+ card.onclose=clearDetail;
+ window.addEventListener('pagehide',()=>{card.close();clearDetail()});
+ function absenceNick(person){
+  const button=el('button',person.nick,'absenceNick');
+  button.type='button';button.title='Посмотреть причину и время отписки';
+  button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-label','Отписка — '+person.nick);
+  button.onclick=()=>openDetail(person);
+  return button;
+ }
+ async function openDetail(person){
+  if(!key||busy||card.open||!linkedAbsences.has(person.player_id))return;
+  clearDetail();
+  const controller=detailRequest=new AbortController();
+  const params=new URLSearchParams({attendance:day,absence:person.player_id,version:absenceVersion,roster:detailRoster});
+  $('absenceTitle').textContent=person.nick;
+  body.textContent='Загружаю отписку…';card.showModal();
+  const timer=setTimeout(()=>controller.abort(),20000);
+  try{
+   const response=await fetch('/api/roster?'+params,{headers:{Authorization:'Bearer '+key},
+    cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+   if(detailRequest!==controller||!card.open)return;
+   if(!response.ok){
+    body.textContent=({401:'Проверь ключ доступа.',403:'Нет доступа к отписке.',
+     404:'Не удалось однозначно определить автора. Проверь список отписок.',
+     409:'Состав или отписки изменились. Закрой окно и нажми «Обновить».'})[response.status]||'Архив не ответил. Открой отписку ещё раз.';
+    return;
+   }
+   const data=await response.json();
+   if(detailRequest!==controller||!card.open)return;
+   const fragment=document.createDocumentFragment();
+   for(const entry of data.entries){
+    const stamp=new Date(Date.parse(entry.created_at)+10800000).toISOString();
+    const article=el('article');
+    const time=el('time',stamp.slice(0,10).split('-').reverse().join('.')+' · '+stamp.slice(11,16)+' МСК');
+    time.dateTime=entry.created_at;
+    article.append(time,el('p',entry.reason));fragment.append(article);
+   }
+   body.replaceChildren(fragment);card.scrollTop=0;
+  }catch{
+   if(detailRequest===controller&&card.open)body.textContent='Не удалось загрузить отписку. Попробуй ещё раз.';
+  }finally{clearTimeout(timer)}
+ }
  const now=new Date(Date.now()+10800000).toISOString();
  $('day').value=day=now.slice(0,10);$('start').value=now.slice(11,16);
  $('access').disabled=false;
@@ -26,12 +76,14 @@ if(location.hostname.endsWith('.github.io')){
    $(id).disabled=busy||reading&&['day','access','reload','tabComplete','drop'].includes(id);
   }
   for(const btn of document.querySelectorAll('.remove'))btn.disabled=busy||reading;
+  $('discordLinks').inert=busy;
   $('reload').hidden=!key;
   $('mode').textContent=key?'С ключом':'Без ключа';
   $('mode').classList.toggle('online',!!key);
   $('access').querySelector('span').textContent=key?'Закрыть доступ':'Открыть с ключом';
  }
  function clean(){
+  card.close();clearDetail();detailRoster='';linkedAbsences.clear();$('manualList').open=false;$('manualList').querySelector('summary').textContent='Исправить список вручную';
   sha='';absenceVersion=null;players=[];events=[];filter=0;names.clear();manual.clear();saved='';
   $('excused').value='';$('absencesChecked').checked=false;
   $('discordLinks').replaceChildren();$('discordStatus').textContent='Выбери дату и открой состав с ключом.';
@@ -57,10 +109,17 @@ if(location.hostname.endsWith('.github.io')){
  function showAbsences(info={}){
   absenceVersion=info.version??null;
   const ids=new Set((info.matched||[]).map(m=>m.player_id));
-  const nicks=players.filter(p=>ids.has(p.player_id)).map(p=>p.nick);
+  detailRoster=sha;
+  const matches=players.filter(p=>ids.has(p.player_id));
+  const nicks=matches.map(p=>p.nick);
+  for(const person of matches){
+   linkedAbsences.add(person.player_id);
+   $('discordLinks').append(absenceNick(person));
+  }
   $('excused').value=nicks.join('\n');
   const notes=[];
   if(absenceVersion!==null)notes.push(nicks.length?'Совпадений с составом — '+nicks.length+'.':'Совпадений с составом пока нет.');
+  if(matches.length)notes.push('Нажми на ник, чтобы увидеть причину и время отписки.');
   if(!info.complete)notes.push(info.reason||'Проверь отписки вручную.');
   if(info.legacy&&absenceVersion!==null)notes.push('Проверь также старые сообщения в Discord до запуска формы.');
   $('discordStatus').textContent=notes.join(' ');
@@ -165,7 +224,7 @@ if(location.hostname.endsWith('.github.io')){
  }
  function row({p,state,auto,reason}){
   const item=el('div','','player state'+state),who=el('div','','who'),select=el('select');
-  who.append(el('strong',p.nick),el('small',reason));
+  who.append(linkedAbsences.has(p.player_id)?absenceNick(p):el('strong',p.nick),el('small',reason));
   select.setAttribute('aria-label','Статус игрока '+p.nick);select.disabled=busy;
   select.add(new Option('Авто · '+states[auto],'0'));
   for(const i of reserve(p)?[1,4]:[1,2,3,4]){
@@ -216,7 +275,7 @@ if(location.hostname.endsWith('.github.io')){
  for(const id of ['seen','excused','tabComplete','absencesChecked']){
   $(id).oninput=()=>{
    if(id==='seen')$('tabComplete').checked=false;
-   if(id==='excused')$('absencesChecked').checked=false;
+   if(id==='excused'){$('absencesChecked').checked=false;$('manualList').querySelector('summary').textContent='Список изменён вручную'}
    render();
   };
  }

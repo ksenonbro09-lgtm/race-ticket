@@ -95,3 +95,19 @@
 }
 
 .reviewItem{color:var(--brass);overflow-wrap:anywhere;flex-basis:100%}
+
+#manualList{margin-top:10px;font-size:14px}
+#manualList summary{cursor:pointer;color:var(--muted);padding-block:5px}
+#manualList[open] summary{margin-bottom:8px}
+button.absenceNick{color:#b4d7f0;min-height:30px;font-weight:700;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left;cursor:pointer}
+.who .absenceNick{font-size:15px;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-style:dotted}
+#discordLinks .absenceNick{padding:5px 10px;background:#1a2b29;border:1px solid #425f58}
+#discordLinks .absenceNick:hover,.who .absenceNick:hover{color:#e5ffcf;background:#29402b}
+.absenceNick:focus-visible,#manualList summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#absenceCard{width:min(440px,calc(100% - 24px));max-height:85dvh}
+#absenceCard header{position:sticky;top:0}
+#absenceTitle{overflow-wrap:anywhere;min-width:0}
+#absenceBody{padding:18px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#absenceBody article+article{border-top:1px solid var(--rule);margin-top:16px;padding-top:16px}
+#absenceBody time{display:block;color:var(--brass);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#absenceBody p{white-space:pre-wrap;margin:7px 0 0;color:var(--bone);font-size:16px}

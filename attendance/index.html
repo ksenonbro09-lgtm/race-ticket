@@ -11,9 +11,9 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=8">
   <link rel="stylesheet" href="../utilities/roster.css?v=4">
-  <link rel="stylesheet" href="attendance.css?v=2">
+  <link rel="stylesheet" href="attendance.css?v=3">
   <script defer src="ocr.js?v=1"></script>
-  <script defer src="attendance.js?v=2"></script>
+  <script defer src="attendance.js?v=3"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -63,9 +63,11 @@
           <div class="pad">
             <p class="note" id="discordStatus">Выбери дату и открой состав с ключом.</p>
             <div id="discordLinks"></div>
-            <p class="note">Здесь появятся ники из формы Discord за выбранный день по Москве. Чтобы получить новые отписки, нажми «Обновить».</p>
-            <label for="excused">Ники отписавшихся</label>
-            <textarea id="excused" rows="3" placeholder="Допиши или исправь ники после проверки канала" spellcheck="false"></textarea>
+            <details id="manualList">
+              <summary>Исправить список вручную</summary>
+              <label for="excused">Ники отписавшихся</label>
+              <textarea id="excused" rows="3" placeholder="По одному нику на строку" spellcheck="false"></textarea>
+            </details>
             <label class="check"><input type="checkbox" id="absencesChecked">Я проверил отписки за выбранный день</label>
           </div>
         </section>
@@ -84,6 +86,10 @@
     </div>
     <a class="mobileLink" href="../utilities/">К составу отрядов</a>
   </main>
+  <dialog id="absenceCard" aria-labelledby="absenceTitle">
+    <header><h2 id="absenceTitle"></h2><button type="button" class="close" aria-label="Закрыть отписку" autofocus>×</button></header>
+    <div id="absenceBody" aria-live="polite"></div>
+  </dialog>
   <dialog id="preview" aria-label="Скриншот таба"><header><h2>Скриншот таба</h2><button class="close" aria-label="Закрыть">×</button></header><img alt="Таб с ГВ"></dialog>
 </body>
 </html>
