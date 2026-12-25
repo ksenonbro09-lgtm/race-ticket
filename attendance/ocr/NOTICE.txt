@@ -1,0 +1,9 @@
+Browser recognition dependencies, distributed unchanged under the filenames below.
+Tesseract.js 7.0.0 (naptha/tesseract.js) — tesseract.min.js.bin and worker.min.js.bin
+Apache-2.0, see TESSERACT-LICENSE.txt and the adjacent third-party notices.
+Tesseract.js-core 7.0.0 (naptha/tesseract.js-core) — core-lstm.bin
+Portable tesseract-core-lstm.wasm.js, see CORE-LICENSE.txt.
+The compressed 4.0.0_best_int model files (eng.bin and rus.bin) come from
+@tesseract.js-data/eng and @tesseract.js-data/rus 1.0.0 (naptha/tessdata).
+Tesseract OCR language data: https://github.com/tesseract-ocr/tessdata_fast
+Apache-2.0 (see TESSERACT-LICENSE.txt). npm wrapper packages are MIT-licensed.
