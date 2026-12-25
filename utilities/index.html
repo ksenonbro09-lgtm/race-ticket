@@ -10,14 +10,15 @@
   <title>Состав отрядов · RACE</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=7">
-  <link rel="stylesheet" href="roster.css?v=2">
-  <link rel="stylesheet" href="layout.css?v=2">
-  <link rel="stylesheet" href="gear.css?v=2">
-  <script defer src="catalog.js?v=2"></script>
-  <script defer src="gear.js?v=2"></script>
-  <script defer src="roster.js?v=2"></script>
-  <script defer src="layout.js?v=2"></script>
-  <script defer src="tickets.js?v=2"></script>
+  <link rel="stylesheet" href="roster.css?v=3">
+  <link rel="stylesheet" href="layout.css?v=3">
+  <link rel="stylesheet" href="gear.css?v=3">
+  <script defer src="catalog.js?v=3"></script>
+  <script defer src="gear.js?v=3"></script>
+  <script defer src="roster.js?v=3"></script>
+  <script defer src="squads.js?v=3"></script>
+  <script defer src="layout.js?v=3"></script>
+  <script defer src="tickets.js?v=3"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -42,10 +43,10 @@
     <div class="panel identity">
       <span class="lines"></span><svg class="shield"><use href="#crest"/></svg>
       <div class="headline"><div><b>[ RACE ]</b> STALZONE</div><h1>Состав отрядов</h1></div>
-      <div class="stats"><div><strong id="total">—</strong>В отрядах</div><div><strong id="reserve">—</strong>В резерве</div></div>
+      <div class="stats"><div><strong id="total">—</strong>В отрядах</div><div><strong id="reserve">—</strong>Без отряда</div></div>
     </div>
-    <div id="demoHint">Показан пример. Для загрузки состава из GitHub выбери файл <b>RACE.key</b>.</div>
-    <div class="switches">
+    <div id="demoHint">Для загрузки и сохранения в GitHub выбери файл <b>RACE.key</b>. В деморежиме изменения действуют до перезагрузки.</div>
+    <div class="switches" hidden>
       <div class="choices" aria-label="Настройка состава" role="group">
         <button id="simple">Упрощённая</button><button id="advanced">Расширенная</button>
       </div>
@@ -54,7 +55,7 @@
       </div>
       <button id="export" title="Скачать картинку с никами для Discord">Состав в PNG</button>
     </div>
-    <div class="controls">
+    <div class="controls" hidden>
       <nav id="teams" aria-label="Отряды"></nav>
       <div class="tools">
         <label class="find"><svg class="ico"><use href="#search"/></svg><input id="query" type="search" placeholder="Ник, оружие или броня" aria-label="Поиск по составу"></label>
@@ -69,17 +70,33 @@
         <button id="save" class="primary" title="Сохранить в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
       </div>
     </div>
-    <button id="divider" title="Потяни вверх для горизонтального вида, вниз для вертикального или нажми" aria-label="Сменить расположение отрядов"><span></span></button>
+    <button hidden id="divider" title="Потяни вверх для горизонтального вида, вниз для вертикального или нажми" aria-label="Сменить расположение отрядов"><span></span></button>
     <div id="warning" role="alert" hidden></div>
     <div id="list"></div>
+    <div class="poolLine"><button id="showPool" hidden>Без отряда</button><button id="showRetired" hidden>Вне состава</button></div>
     <p class="foot" id="tip"></p>
     <noscript>Для работы с таблицей включи JavaScript.</noscript>
   </main>
+  <dialog id="squadDialog" aria-labelledby="squadTitle">
+   <form id="squadForm" autocomplete="off">
+    <header><h2 id="squadTitle">Создать отряд</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
+    <div class="fields">
+      <label class="wide">Название отряда<input id="squadName" required maxlength="40" placeholder="Например, Альфа"></label>
+      <div class="wide tintLabel">Цвет отряда<span id="hexValue"></span></div>
+      <div class="wide palette"><div id="swatches"></div><input id="squadColor" aria-label="Свой цвет" type="color" value="#96d575" title="Свой цвет"></div>
+      <div class="wide" id="squadPreview"></div>
+      <div class="wide" id="positionTools"><label>Позиция<select id="squadOrder"></select></label><button type="button" id="swapMembers">Обменять составы</button></div>
+      <p class="wide" id="squadError" role="alert"></p>
+    </div>
+    <footer><button type="button" id="deleteSquad" hidden>Удалить отряд</button><button class="primary" id="submitSquad">Создать</button></footer>
+   </form>
+  </dialog>
   <dialog id="card">
    <form id="member" autocomplete="off">
     <header><h2 id="caption">Карточка бойца</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
     <div class="cardModes choices"><button type="button" id="quickCard">Упрощённая</button><button type="button" id="fullCard">Расширенная</button></div>
     <div class="fields">
+      <label id="pickLabel" class="wide" hidden>Выбрать бойца<select id="pickPlayer"></select></label>
       <label class="wide">Ник<input name="nick" maxlength="40" required></label>
       <label id="groupLabel">Отряд<select id="group"></select></label><label id="slotLabel">Место<select id="slot"></select></label>
       <p class="wide" id="destination"></p>
@@ -100,7 +117,7 @@
       </div>
       <p class="wide" id="problem" role="alert"></p>
     </div>
-    <footer><button type="button" id="bench">В резерв</button><button type="button" id="retire">Вывести из состава</button><button class="primary">Применить</button></footer>
+    <footer><button type="button" id="bench">Снять с отряда</button><button type="button" id="retire">Вывести из состава</button><button class="primary">Применить</button></footer>
    </form>
   </dialog>
   <dialog id="tickets">

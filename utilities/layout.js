@@ -1,7 +1,4 @@
 'use strict';
-const colors=['#ff302c','#4988ef','#ff7918','#ffc20a','#fa41ec','#40b265','#a98ee8','#ffffff','#cdcfc5'];
-const teamColors=g=>colors[groups.indexOf(g)];
-const headColor=g=>groups.indexOf(g)<4?'#ffffff':'#ffff18';
 const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
 
 function cardMode(full){
@@ -19,7 +16,21 @@ function syncLayout(){
  pressed('board',horizontal);pressed('vertical',!horizontal);
  document.body.classList.toggle('compact',!expanded);
  document.body.classList.toggle('across',horizontal);
- $('tip').textContent=horizontal?'Перетащи ник на другое место или нажми на него, чтобы открыть карточку. Пустая ячейка добавляет бойца.':'Перетащи строку за точки слева или выбери место в карточке. Данные в ячейках можно менять прямо в таблице.';
+ const pool=isPool(active),empty=!squads.length&&!pool;
+ document.querySelector('.switches').hidden=empty;
+ document.querySelector('.controls').hidden=empty&&!dirty()&&!future.length&&!past.length;
+ $('teams').hidden=!squads.length;
+ $('divider').hidden=empty||pool;
+ $('tip').hidden=empty;
+ $('tip').textContent=pool?'Открой карточку карандашом, чтобы выбрать отряд.':horizontal?'Нажми на название для настройки отряда. Перетащи ник на другого бойца для обмена или на плюс для перевода.':'Перетащи строку за точки слева или выбери место в карточке. Данные в ячейках можно менять прямо в таблице.';
+ $('showPool').hidden=!maxSlot(reserve)&&active!==reserve;
+ $('showRetired').hidden=!maxSlot(retired)&&active!==retired;
+ for(const [id,g] of [['showPool',reserve],['showRetired',retired]]){
+   $(id).textContent=active===g?'← К отрядам':g+' · '+maxSlot(g);
+ }
+ $('add').hidden=$('import').hidden=!squads.length;
+ $('query').parentElement.hidden=empty;
+ $('export').hidden=pool;
  $('divider').setAttribute('aria-pressed',String(horizontal));
  $('divider').title=horizontal?'Потяни вниз или нажми для вертикального списка':'Потяни вверх или нажми для горизонтальной таблицы';
  $('export').disabled=!boardGroups().length;
@@ -60,51 +71,42 @@ divider.onkeydown=e=>{
 function listed(p,q){return p&&(!q||[p.player_id,...editable.map(k=>p[k])].join(' ').toLowerCase().includes(q))}
 function boardGroups(){
  const q=$('query').value.trim().toLowerCase();
- return groups.filter(g=>{
-  if(active?active!==g:g===retired)return false;
-  if(!active&&g==='Колл-отряд'&&!maxSlot(g))return false;
-  return !q||rows.some(p=>p.group===g&&listed(p,q));
- });
+ return squads.map(s=>s.name).filter(g=>(!active||g===active)&&(!q||rows.some(p=>p.group===g&&listed(p,q))));
 }
 function drawBoard(q){
  const names=boardGroups();
  if(!names.length){$('list').append(el('p','noResults','В выбранных отрядах ничего не найдено.'));return}
- const box=el('div','boardWrap'),table=el('table','rosterBoard');
- table.setAttribute('aria-label','Отряды по горизонтали');
- const head=table.createTHead().insertRow(),body=table.createTBody();
+ const box=el('div','boardWrap');
  for(const g of names){
-  const cell=el('th','team'+groups.indexOf(g),g);cell.scope='col';
-  if(g!==retired)cell.append(btn('Обменять состав · '+g,'exchange',()=>openSwap(g),'swap'));
-  head.append(cell);
- }
- const height=Math.max(5,...names.map(maxSlot));
- for(let n=1;n<=height;n++){
-  const row=body.insertRow();
-  for(const g of names){
-   const cell=row.insertCell(),p=at(g,n);
-   cell.className='team'+groups.indexOf(g);
-   if(p&&!listed(p,q)){cell.classList.add('filtered');continue}
-   dropTarget(cell,g,n);
-   const item=btn(p?p.nick:'+',p?'fighter':'vacant',()=>openCard(p,g,n));
-   const label=g+' · '+n+' · '+(p?p.nick:'Добавить бойца');
+  const column=el('section','squadColumn'),players=inGroup(g);
+  column.setAttribute('aria-label',g);tint(column,teamColors(g));
+  const head=btn('Настроить отряд '+g,'teamHead',()=>openSquad(g));
+  head.replaceChildren(el('strong','',g),el('small','',players.length),icon('edit'));
+  column.append(head);
+  for(const p of players){
+   if(!listed(p,q))continue;
+   const cell=el('div','seat');
+   dropTarget(cell,g,p.slot);cell.dataset.id=p.player_id;
+   const item=btn(p.nick,'fighter',()=>openCard(p));
+   const label=g+' · '+p.slot+' · '+p.nick;
    item.setAttribute('aria-label',label);item.title=label;
-   if(p){
-    cell.dataset.id=p.player_id;dragSource(item,cell,p);
-    if(expanded){
-     const gear=[p.weapon,p.armor,[p.hp&&'Приведа '+p.hp,p.speed].filter(Boolean).join(' · ')].filter(Boolean);
-     for(const line of gear)item.append(el('small','',line));
-    }
+   dragSource(item,cell,p);
+   if(expanded){
+    const gear=[p.weapon,p.armor,[p.hp&&'Приведа '+p.hp,p.speed].filter(Boolean).join(' · ')].filter(Boolean);
+    for(const line of gear)item.append(el('small','',line));
    }
-   cell.append(item);
+   cell.append(item);column.append(cell);
   }
+  column.append(memberPlus(g));box.append(column);
  }
- box.append(table);$('list').append(box);
+ if(!q)box.append(createTile(false));
+ $('list').append(box);
 }
 
 // The shared image is a separate nickname-only rendering, even in expanded mode.
 $('export').onclick=()=>{
  const names=boardGroups(),q=$('query').value.trim().toLowerCase();if(!names.length)return;
- const count=Math.max(5,...names.map(maxSlot));
+ const count=Math.max(0,...names.map(maxSlot));
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  const height=38,width=Math.max(260,Math.min(380,Math.floor(1820/names.length)));
  canvas.width=width*names.length+2;canvas.height=height*(count+1)+2;
@@ -114,9 +116,9 @@ $('export').onclick=()=>{
   for(let n=0;n<=count;n++){
    const player=at(g,n);
    const name=n?(listed(player,q)?player.nick:''):g;
-   ctx.fillStyle=n?teamColors(g):headColor(g);
+   ctx.fillStyle=n?teamColors(g):'#fafaf5';
    ctx.fillRect(1+i*width,1+n*height,width-1,height-1);
-   ctx.fillStyle='#080b09';ctx.fillText(name,1+i*width+width/2,1+n*height+height/2,width-14);
+   ctx.fillStyle=n?ink(teamColors(g)):'#080b09';ctx.fillText(name,1+i*width+width/2,1+n*height+height/2,width-14);
   }
  });
  canvas.toBlob(blob=>{

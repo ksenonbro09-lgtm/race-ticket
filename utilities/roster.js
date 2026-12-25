@@ -1,8 +1,9 @@
 'use strict';
 if(window.top!==window.self) { document.body.replaceChildren(); throw Error('Open in a separate tab'); }
 const $=id=>document.getElementById(id);
-const groups=['1 отряд','2 отряд','3 отряд','4 отряд','Ралики','БИО','Колл-отряд','Резерв','Вне состава'];
-const reserve=groups.at(-2),retired=groups.at(-1);
+const reserve='Без отряда',retired='Вне состава';
+let squads=[],groups=[];
+function snapshot(){return JSON.stringify({squads,rows})}
 const fields={nick:'Ник',weapon:'Оружие',armor:'Броня',hp:'Приведа',speed:'Скорость'};
 const editable=[...Object.keys(fields),'extra_weapon','extra_armor','hammer','alias','note','boost','extras'];
 const gearKinds={weapon:'gun',armor:'armor',extra_weapon:'gun',extra_armor:'armor'};
@@ -10,18 +11,10 @@ const shownFields=()=>expanded?fields:{nick:fields.nick};
 let expanded=false,horizontal=true,sourceTicket=null;
 const endpoint='https://race-stalzone-ticket.simpleocean16.chatgpt.site/api/roster';
 const blank=()=>Object.fromEntries(editable.map(k=>[k,'']));
-function example(){
- const names=['Орбита','Полюс','Кедр','Маяк','Филин','Дозор','Омут','Тихий','Искра','Ветер','Мрамор','Пик','Лес','Север','Ястреб'];
- const kits=[['АК-15 +15','Центурион +15','582','142%'],['А-545 +14','СКАТ-10 +14','536','154%'],['ВСС-М +15','Зверобой +15','561','136%'],['FN F2000 +15','Апостол +15','603','130%'],['РПК-16 +14','Гектор +14','574','139%']];
- return names.map((nick,i)=>{
-   const [weapon,armor,hp,speed]=kits[(i*3+Math.floor(i/5))%5];
-   return {...blank(),nick,group:groups[[0,1,7][Math.floor(i/5)]],slot:i%5+1,player_id:identifier(i+1),ticket_id:'',check:'',weapon,armor,hp,speed,role:''};
- });
-}
 function identifier(n){return 'P'+String(n).padStart(4,'0')}
-let key='',sha='',rows=example(),baseline=JSON.stringify(rows),busy=false,active='',dragged='',editing='',swapping='',conflict=false;
+let key='',sha='',rows=[],baseline=snapshot(),busy=false,active='',dragged='',editing='',swapping='',conflict=false;
 const past=[],future=[];
-const dirty=()=>JSON.stringify(rows)!==baseline;
+const dirty=()=>snapshot()!==baseline;
 const at=(g,n)=>rows.find(p=>p.group===g&&p.slot===n);
 const byId=id=>rows.find(p=>p.player_id===id);
 const nextId=()=>identifier(1+Math.max(0,...rows.map(p=>Number(p.player_id.slice(1)))));
@@ -39,11 +32,11 @@ function btn(label,cls,fn,symbol=''){
 function warn(msg=''){$('warning').hidden=!msg;$('warning').textContent=msg}
 function status(){
  const changed=dirty();
- $('state').textContent=busy?'Связь с GitHub…':conflict?'Файл изменён':changed?(key?'Есть изменения':'Правки в примере'):key?'Сохранено в GitHub':'Без сохранения';
+ $('state').textContent=busy?'Связь с GitHub…':conflict?'Файл изменён':changed?(key?'Есть изменения':'Деморежим'):key?'Сохранено в GitHub':'Без сохранения';
  $('state').classList.toggle('changed',changed);
  $('save').disabled=busy||!key||!changed||conflict;
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
- $('refresh').disabled=busy;$('add').disabled=busy;$('access').disabled=busy;
+ $('refresh').disabled=busy;$('add').disabled=busy;$('access').disabled=busy;$('showPool').disabled=busy;$('showRetired').disabled=busy;
  $('import').disabled=busy;$('divider').disabled=busy;document.querySelector('.switches').inert=busy;
  $('list').inert=busy;$('teams').inert=busy;$('query').disabled=busy;
  $('total').textContent=rows.filter(p=>![reserve,retired].includes(p.group)).length;
@@ -55,14 +48,14 @@ function status(){
  $('demoHint').hidden=!!key;
 }
 function remember(prev){
- if(prev===JSON.stringify(rows))return;
+ if(prev===snapshot())return;
  past.push(prev);if(past.length>80)past.shift();future.length=0;
  if(!conflict)warn();status();
 }
-function update(fn){const prev=JSON.stringify(rows);fn();remember(prev);paint()}
+function update(fn){const prev=snapshot();fn();packPositions();remember(prev);paint()}
 function historyStep(src,dst){
  if(!src.length||busy)return;
- dst.push(JSON.stringify(rows));rows=JSON.parse(src.pop());if(!conflict)warn();paint();
+ dst.push(snapshot());({rows,squads}=JSON.parse(src.pop()));if(!conflict)warn();paint();
 }
 function place(person,g,n){
  const other=at(g,n);
@@ -115,7 +108,7 @@ function makeRow(g,n,p){
     if(!tr.isConnected)return;
     const value=input.value.trim(),msg=validRow(p,field,value);
     if(msg){warn(msg);input.value=p[field];return}
-    const prev=JSON.stringify(rows);input.title=input.value=p[field]=value;remember(prev);
+    const prev=snapshot();input.title=input.value=p[field]=value;remember(prev);
   };
   input.oninput=()=>{
    if(key&&!busy&&!conflict){$('save').disabled=false;$('state').textContent='Есть изменения'}
@@ -159,29 +152,39 @@ function makeRow(g,n,p){
 }
 function validRow(p,field,value){return valid(rows.map(r=>r===p?{...r,[field]:value}:r))}
 function paint(){
+ groups=[...squads.map(s=>s.name),reserve,retired];
+ if(!groups.includes(active))active='';
  status();
  const q=$('query').value.trim().toLowerCase();
- const old=$('teams').scrollLeft;
+ const old=$('teams').scrollLeft,scrollX=$('list').querySelector('.boardWrap')?.scrollLeft||0;
  $('teams').replaceChildren();$('list').replaceChildren();
- for(const g of ['',...groups]){
-  const tab=btn(g||'Все','tab',()=>{active=g;paint();$('teams').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})});
+ for(const g of ['',...squads.map(s=>s.name)]){
+  const tab=btn(g||'Все','tab',()=>{active=g;paint();$('teams').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})});
   tab.setAttribute('aria-pressed',String(active===g));
   if(g)tab.append(el('small','',rows.filter(p=>p.group===g).length));
   $('teams').append(tab);
  }
  $('teams').scrollLeft=old;
  syncLayout();
- if(horizontal){drawBoard(q);return}
+ if($('teams').hidden===false&&active&&!isPool(active))$('teams').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ if(!isPool(active)&&!squads.length){$('list').append(createTile(true));return}
+ if(horizontal&&!isPool(active)){
+  drawBoard(q);const box=$('list').querySelector('.boardWrap');if(box)box.scrollLeft=scrollX;
+  return
+ }
  for(const g of groups){
-  if(active?active!==g:g===retired)continue;
+  if(active?active!==g:isPool(g))continue;
   const all=rows.filter(p=>p.group===g);
   const matches=all.filter(p=>[p.player_id,...editable.map(k=>p[k])].join(' ').toLowerCase().includes(q));
   if(q&&!matches.length)continue;
   const section=el('section','panel squad'),heading=el('div','squadTitle'),h=el('h2','',g);
-  const size=Math.max(5,maxSlot(g));
-  h.append(el('small','',q?matches.length+' из '+all.length:all.length+' / '+size));
+  const size=maxSlot(g);
+  h.append(el('small','',q?matches.length+' из '+all.length:String(all.length)));
   heading.append(h);
-  if(g!==retired)heading.append(btn('Поменять отряды местами','groupMove',()=>openSwap(g),'swap'));
+  if(!isPool(g)){
+   heading.style.borderLeftColor=teamColors(g);
+   heading.append(btn('Настроить отряд '+g,'groupMove',()=>openSquad(g),'edit'));
+  }
   const box=el('div','scroll'),table=el('table');table.setAttribute('aria-label',g);
   const head=table.createTHead().insertRow();
   for(const t of ['№',...Object.values(shownFields()),''])head.append(el('th','',t));
@@ -191,14 +194,17 @@ function paint(){
    if(q&&!matches.includes(p))continue;
    body.append(makeRow(g,n,p));
   }
-  box.append(table);section.append(heading,box);$('list').append(section);
+  box.append(table);section.append(heading);if(size)section.append(box);
+  if(!isPool(g))section.append(memberPlus(g));
+  $('list').append(section);
  }
- if(!$('list').childElementCount)$('list').append(el('p','noResults','В выбранных отрядах ничего не найдено.'));
+ if(!$('list').childElementCount)$('list').append(el('p','noResults','Ничего не найдено.'));
+ if(!isPool(active)&&!q)$('list').append(createTile(false));
 }
 function choices(select,values){select.replaceChildren(...values.map(v=>new Option(v,v)))}
 function destinations(preferred){
  const g=$('group').value;
- const len=Math.min(300,Math.max(5,maxSlot(g)+1));
+ const len=Math.min(300,maxSlot(g)+1);
  const points=Array.from({length:len},(_,i)=>i+1).filter(n=>editing||!at(g,n));
  $('slot').replaceChildren(...points.map(n=>new Option(n+' · '+(at(g,n)?.nick||'Свободно'),n)));
  $('slot').value=preferred||freeSlot(g);describe();
@@ -207,22 +213,24 @@ function describe(){
  const other=at($('group').value,Number($('slot').value));
  $('destination').textContent=other&&other.player_id!==editing?'Обмен местами с '+other.nick:'';
 }
-function openCard(p,g,n,ticket=null){
+function openCard(p,g,n,ticket=null,picking=false){
  if(busy)return;
  sourceTicket=ticket;
  editing=p?.player_id||'';
- $('caption').textContent=p?'Карточка бойца · '+editing:'Добавить бойца';
+ $('caption').textContent=p&&!picking?'Карточка бойца · '+editing:'Добавить бойца';
  $('member').reset();$('problem').textContent='';
- choices($('group'),p?groups:groups.slice(0,-1));
- $('group').value=p?.group||g||(active&&active!==retired?active:reserve);
- destinations(p?.slot||n);
+ const target=g||p?.group||(active&&active!==retired?active:groups[0]);
+ choices($('group'),p&&!picking?groups:groups.slice(0,-1));
+ $('group').value=target;
+ destinations(n||(p?.group===target?p.slot:undefined));
+ setupPicker(picking||(!p&&!ticket),picking?p:null);
  for(const k of editable)$('member').elements[k].value=p?.[k]||'';
  if(ticket)for(const k of editable)if(ticket[k])$('member').elements[k].value=ticket[k];
  $('linked').textContent=ticket?'Из тикета '+ticket.ticket_id+(p?' · обновление данных бойца':''):p?.ticket_id||'';
  cardMode(expanded||!!ticket);
  $('member').elements.check.checked=!!p?.check;
  $('bench').hidden=!p||p.group===reserve;$('retire').hidden=!p||p.group===retired;
- $('card').showModal();$('member').elements.nick.focus();
+ if(!$('card').open)$('card').showModal();$('member').elements.nick.focus();
 }
 $('group').onchange=()=>destinations();$('slot').onchange=describe;
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
@@ -241,7 +249,9 @@ $('member').onsubmit=e=>{
  const message=valid([...rows.filter(r=>r!==existing),player]);
  if(message||!n||(!existing&&rows.length>=300)){$('problem').textContent=message||'Нет свободного места.';return}
  $('card').close();
- if(active&&active!==g||g===retired)active=g;
+ if(isPool(g)){if(!isPool(active))active='';else active=g}
+ else if(isPool(active))active='';
+ else if(active&&active!==g)active=g;
  $('query').value='';
  update(()=>{
   if(existing){place(existing,g,n);Object.assign(existing,changes)}
@@ -253,7 +263,7 @@ $('member').onsubmit=e=>{
 function openSwap(g){
  swapping=g;
  $('swapFrom').textContent=g+' обменяется всеми бойцами с выбранным отрядом. Номера мест сохранятся.';
- choices($('swapTo'),groups.filter(x=>x!==g&&x!==retired));$('swapDialog').showModal();
+ choices($('swapTo'),groups.filter(x=>x!==g&&!isPool(x)));$('swapDialog').showModal();
 }
 $('teamForm').onsubmit=e=>{
  e.preventDefault();const other=$('swapTo').value;
@@ -267,15 +277,15 @@ async function request(secret,body,query=''){
   if(res.status===409){conflict=true;throw Error('Файл на GitHub уже изменился. Твои правки остались в таблице. Сверь изменения перед обновлением.')}
   if([401,403].includes(res.status))throw Error('Нет доступа. Выбери действующий файл RACE.key.');
   if(res.status===404&&query)throw Error('Тикет не найден среди принятых анкет. Проверь номер.');
-  if(res.status===422)throw Error('Проверь ники, номера тикетов и места бойцов. Изменения не сохранены.');
+  if(res.status===422)throw Error('Проверь названия отрядов, ники и места бойцов. Изменения не сохранены.');
   if(!res.ok)throw Error('Нет ответа от GitHub. Проверь подключение и повтори попытку.');
   return await res.json();
  }finally{clearTimeout(timer)}
 }
 function replace(data,secret){
- $('member').reset();$('slot').replaceChildren();$('destination').textContent='';$('caption').textContent='Карточка бойца';
+ $('member').reset();$('pickPlayer').replaceChildren();$('group').replaceChildren();$('swapTo').replaceChildren();$('swapFrom').textContent='';$('squadForm').reset();$('squadPreview').textContent='';$('slot').replaceChildren();$('destination').textContent='';$('caption').textContent='Карточка бойца';
  editing='';dragged='';sourceTicket=null;clearTickets();$('linked').textContent='';
- rows=data.rows;key=secret;sha=data.sha;baseline=JSON.stringify(rows);
+ rows=data.rows;squads=data.squads||[];key=secret;sha=data.sha;baseline=snapshot();
  conflict=false;past.length=0;future.length=0;active='';$('query').value='';
  warn();paint();
 }
@@ -286,7 +296,7 @@ async function run(fn){
 }
 function discard(){return !dirty()||confirm('Отменить несохранённые изменения?')}
 $('access').onclick=()=>{
- if(key){if(discard())replace({rows:example(),sha:''},'')}
+ if(key){if(discard())replace({rows:[],squads:[],sha:''},'')}
  else $('keyFile').click();
 };
 $('keyFile').onchange=async e=>{
@@ -303,20 +313,20 @@ $('save').onclick=()=>{
  if(busy||!key||!dirty()||conflict)return;
  const problem=valid(rows);if(problem){warn(problem);return}
  run(async()=>{
-  const saved=await request(key,{sha,rows});
-  sha=saved.sha;baseline=JSON.stringify(rows);
-  past.length=0;future.length=0;
+  const saved=await request(key,{sha,rows,squads});
+  sha=saved.sha;baseline=snapshot();
+  past.length=0;future.length=0;paint();
  });
 };
 $('refresh').onclick=()=>{
  if(!discard())return;
- if(!key){replace({rows:example(),sha:''},'');return}
+ if(!key){replace({rows:[],squads:[],sha:''},'');return}
  run(async()=>replace(await request(key),key));
 };
 $('query').oninput=paint;
 $('undo').onclick=()=>historyStep(past,future);
 $('redo').onclick=()=>historyStep(future,past);
-$('add').onclick=()=>openCard();
+$('add').onclick=()=>openCard(null,isPool(active)?groups[0]:active||groups[0]);
 document.addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey)||document.querySelector('dialog[open]'))return;
  if(e.code==='KeyS'){e.preventDefault();document.activeElement.blur();$('save').click()}
@@ -329,6 +339,6 @@ window.addEventListener('beforeunload',event=>{
  if(key&&(dirty()||busy||document.activeElement?.dataset.field)){event.preventDefault();event.returnValue=true}
 });
 window.addEventListener('pagehide',()=>{
- if(key){document.querySelector('dialog[open]')?.close();replace({rows:example(),sha:''},'')}
+ if(key){document.querySelector('dialog[open]')?.close();replace({rows:[],squads:[],sha:''},'')}
 });
 document.addEventListener('DOMContentLoaded',paint,{once:true});

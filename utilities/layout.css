@@ -17,34 +17,78 @@
 #warning:not([hidden]){margin:0 0 16px}
 .compact .squad table{min-width:0}
 .compact .squad th:nth-child(2){width:auto}
-#list .boardWrap{min-width:0;overflow:auto;scrollbar-color:#658155 #132114;border:1px solid #53634c;box-shadow:0 10px 24px #04070452}
-.rosterBoard{margin:0;width:100%;table-layout:auto;background:#111b14;border-spacing:1px;border-collapse:separate}
-.rosterBoard :is(th,td){min-width:151px;text-align:center;padding:0;height:40px;border:0;color:#101610;position:relative;vertical-align:middle}
-.rosterBoard th{font-weight:700;background:#fafaf5;font-size:15px;white-space:nowrap;padding:0 27px}
-.rosterBoard th:first-child{width:auto}
-.rosterBoard th:nth-child(n+5),.rosterBoard th:is(.team4,.team5,.team6,.team7,.team8){background:#ffe452}
-.rosterBoard .exchange{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;min-height:26px;border:0;padding:4px;color:#0d210e88}
-.rosterBoard .exchange .ico{width:15px;height:15px}
-.rosterBoard .exchange:hover{color:#0d210e;background:#0001}
-.rosterBoard .team0{--team:#f56963}
-.rosterBoard .team1{--team:#669ef8}
-.rosterBoard .team2{--team:#ff9849}
-.rosterBoard .team3{--team:#ffca49}
-.rosterBoard .team4{--team:#ef79db}
-.rosterBoard .team5{--team:#64c582}
-.rosterBoard .team6{--team:#a98ee8}
-.rosterBoard .team7{--team:#eeeeea}
-.rosterBoard .team8{--team:#cdcfc5}
-.rosterBoard td{background:var(--team);height:42px}
-.rosterBoard td button{border:0;min-height:42px;height:100%;width:100%;display:block;color:#0c120d;font-weight:650;font-size:clamp(14px,1.08vw,17px);text-align:center;white-space:normal;overflow-wrap:anywhere;padding:7px;line-height:1.28;cursor:grab}
-.rosterBoard td button small{display:block;font-weight:500;font-size:13px;margin-top:3px}
-.rosterBoard td button.vacant{opacity:.42;cursor:pointer;font-size:20px;font-weight:400}
-.rosterBoard td button:hover:not(:disabled),.rosterBoard td button:focus-visible{color:#080a08;background:#ffffff33;outline:2px solid #f6f7df;outline-offset:-3px;opacity:1}
-.rosterBoard td.drop,.rosterBoard td.recent{box-shadow:inset 0 0 0 3px #fff}
-.rosterBoard td.drop{filter:brightness(1.16)}
-.rosterBoard td.filtered{opacity:.22}
-.rosterBoard td button::before{display:none}
-.rosterBoard tbody tr{background:transparent}
+.newTeam {
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ color:var(--accent);border:1px dashed #7ba66c;background:#192818bc;
+ min-height:110px;gap:10px;font-size:14px;white-space:normal;
+}
+.newTeam .addMark {font:300 37px/1 "Segoe UI",sans-serif}
+.newTeam.firstTeam {
+ width:min(100%,430px);margin:clamp(22px,6vh,66px) auto 4px;min-height:180px;
+ font-size:19px;gap:18px;position:relative;
+ background:radial-gradient(ellipse at 50% 40%,#385b2e44,transparent 72%),linear-gradient(115deg,#182718df,#132016ed);
+}
+.newTeam.firstTeam .addMark {
+ display:grid;place-items:center;width:58px;height:58px;line-height:50px;
+ border:1px solid #769f62;background:#263f22;box-shadow:0 6px 26px -8px #8cd76d66;
+}
+.newTeam:hover:not(:disabled){box-shadow:0 6px 26px -9px #8cd76d78;border-color:#a6eb7f}
+.newTeam.firstTeam:hover .addMark{background:var(--accent);color:#182a17}
+.poolLine{display:flex;justify-content:center;gap:14px;margin:12px auto 0}
+.poolLine button{background:none;border-color:transparent;color:var(--muted)}
+#list .boardWrap{
+ min-width:0;display:flex;align-items:flex-start;gap:8px;
+ overflow-x:auto;scrollbar-color:#658155 #132114;padding:3px 1px 12px;
+}
+.boardWrap .newTeam{flex:0 0 64px;min-height:108px;padding:0;gap:2px}
+.boardWrap .newTeam strong{font-size:0}
+.boardWrap .newTeam strong::before{content:'Отряд';font-size:12px}
+.squadColumn {
+ flex:1 1 0;min-width:120px;max-width:320px;border:1px solid var(--team);
+ background:#101a14;box-shadow:0 4px 12px #080f0a33;overflow:hidden;
+}
+.teamHead,.seat button,.memberPlus{width:100%;border:0;white-space:normal;overflow-wrap:anywhere;line-height:1.28}
+.squadColumn .teamHead{justify-content:flex-start;background:#132016;color:var(--team);
+ border-top:4px solid var(--team);padding:10px;min-height:49px;gap:6px}
+.teamHead strong{margin-right:auto;min-width:0;text-align:left;font-size:16px;color:var(--bone)}
+.teamHead small{font:600 14px Consolas,monospace;color:#c5d3b9}
+.teamHead svg{width:15px;height:15px;color:var(--bone);opacity:.7}
+.seat button{display:block;color:var(--ink);background:var(--team);padding:9px 5px;
+ cursor:grab;min-height:42px;font-size:clamp(14px,1.1vw,17px);font-weight:650}
+.seat+.seat{border-top:1px solid #0b130d85}
+.seat button small{display:block;font-size:13px;font-weight:500;line-height:1.3;margin-top:3px}
+.seat button:hover:not(:disabled){background:var(--team);color:var(--ink);filter:brightness(1.09)}
+.seat.drop button,.seat.recent button,.seat button:focus-visible,.seat button:hover{box-shadow:inset 0 0 0 2px var(--ink);outline:none}
+.memberPlus{display:flex;align-items:center;gap:6px;min-height:43px;padding:0 5px;
+ color:var(--team,var(--accent));background:#182418;border-top:1px solid #43523d}
+.memberPlus span:first-child{font:300 26px/1 "Segoe UI",sans-serif}
+.memberPlus.drop{background:#40563a;box-shadow:inset 0 0 0 2px var(--accent)}
+.squadColumn{container-type:inline-size}
+@container(max-width:175px){.memberPlus .plusText{display:none}.teamHead strong{font-size:14px}.teamHead small{display:none}}
+.squadColumn .memberPlus{color:var(--bone)}
+.squadColumn .memberPlus span:first-child{color:var(--accent)}
+#squadDialog{width:min(94%,470px)}
+.palette,.tintLabel,#positionTools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hexValue{font:13px Consolas,monospace;color:var(--muted)}
+#swatches{display:flex;flex:1;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.swatch,.swatch:hover:not(:disabled){padding:0;min-width:26px;min-height:30px;background:var(--team);color:var(--ink);border:0;flex:1}
+.swatch[aria-pressed=true]:after{content:"";width:11px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px)}
+.swatch:hover{outline:1px solid var(--bone);outline-offset:2px}
+#squadColor{width:44px;height:37px;padding:1px 3px;margin:0;cursor:pointer}
+#squadPreview{padding:10px;color:var(--ink);background:var(--team);font-weight:650;text-align:center;overflow-wrap:anywhere}
+#positionTools{align-items:flex-end}
+#positionTools label{flex:1}
+#deleteSquad{background:transparent;color:#ffc3a5;border-color:#896351}
+@media(max-width:720px){
+ .newTeam.firstTeam{min-height:150px;margin-top:26px}
+ .poolLine{flex-wrap:wrap;gap:4px}
+ .boardWrap .newTeam{flex-basis:52px}
+ .squadColumn{min-width:132px}
+ .seat button{font-size:15px;cursor:pointer}
+ #swatches{display:grid;grid-template-columns:repeat(5,1fr)}
+ #swatches button{min-width:20px}
+}
+
 #tip{font-size:13px}
 @media(min-width:1001px) and (max-width:1170px){.tools{gap:7px;flex-wrap:wrap}.tools button{padding-inline:9px}#state{max-width:115px}}
 @media(max-width:1000px){.switches{gap:10px}.choices button{padding-inline:10px}.tools #import{margin-left:auto}.tools #add{margin-left:0}}
@@ -57,9 +101,6 @@
  .tools #add{grid-column:1;grid-row:2}
  .tools #save{grid-column:2;grid-row:3}
  #advancedFields{gap:10px}
- .rosterBoard :is(th,td){min-width:145px}
- .rosterBoard td button{font-size:15px}
- .rosterBoard td button.fighter{cursor:pointer}
  #divider{min-height:34px}
 }
 @media(prefers-reduced-motion:reduce){#divider span{transition:none}}
