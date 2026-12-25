@@ -2452,7 +2452,10 @@ function valid(){
  }
  if(!pics.length){$('info').textContent=$('msg').textContent='Добавь хотя бы один скриншот снаряжения.';$('drop').focus();return false}return true}
 const png=()=>new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
-const intake='https://death-race.simpleocean16.chatgpt.site/api/tickets/';
+const intakeRoutes=[
+ 'https://death-race-stalzone.netlify.app/api/tickets/',
+ 'https://death-race.simpleocean16.chatgpt.site/api/tickets/'
+];
 let sent=false;
 function lockForm(locked){
  busy=locked;
@@ -2498,17 +2501,23 @@ $('form').onsubmit=async e=>{
 async function sendTicket(id,submit,message){
  submit.textContent='Отправляем…';
  message.textContent='Дождись подтверждения от архива.';
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),45000);
- try{
-  const body=new FormData();
-  body.set('profile',JSON.stringify(Object.fromEntries(Object.keys(example).map(k=>[k,get(k)]))));
-  body.set('image',await png(),id+'.png');
-  const response=await fetch(intake+id,{
-   method:'POST',body,
-   credentials:'omit',redirect:'error',signal:controller.signal
-  });
-  const result=await response.json();
+ const body=new FormData();
+ body.set('profile',JSON.stringify(Object.fromEntries(Object.keys(example).map(k=>[k,get(k)]))));
+ body.set('image',await png(),id+'.png');
+ // Every retry reuses the same ID and PNG. Never retry a rejected application.
+ for(const [index,intake] of intakeRoutes.entries()){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),45000);
+  let response,result;
+  try{
+   if(index)message.textContent='Нет связи. Пробуем другой адрес с тем же номером тикета…';
+   response=await fetch(intake+id,{method:'POST',body,credentials:'omit',redirect:'error',signal:controller.signal});
+   result=await response.json();
+   if(response.status>=500 || typeof result.saved!=='boolean')throw Error('Intake unavailable');
+  }catch(error){
+   if(index+1<intakeRoutes.length)continue;
+   throw error;
+  }finally{clearTimeout(timeout)}
   if(response.ok && result.saved===true && result.id===id){
    writeSession(id+'-sent');
    showReceipt();
@@ -2517,8 +2526,7 @@ async function sendTicket(id,submit,message){
   else if(response.status===413)message.textContent='Тикет слишком большой. Убери часть скриншотов и попробуй ещё раз.';
   else if(response.status===400)message.textContent='Проверь поля анкеты и снимки снаряжения.';
   else message.textContent='Архив не подтвердил приём. Анкета осталась на странице. Попробуй снова.';
- }finally{
-  clearTimeout(timeout);
+  return;
  }
 }
 if(!restoreReceipt())paint();
