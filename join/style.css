@@ -193,7 +193,8 @@ h2::after {
 
 .terms { grid-area: terms; display: grid; grid-template-rows: 1fr 1fr }
 .terms section { display: flex; flex-direction: column }
-ul {
+ol {
+  counter-reset: item;
   display: grid;
   grid-auto-rows: 1fr;
   flex: 1;
@@ -207,6 +208,13 @@ li {
   min-height: 42px;
   padding: 9px 0;
   overflow-wrap: anywhere;
+}
+ol > li::before {
+  counter-increment: item;
+  content: counter(item, decimal-leading-zero);
+  margin-right: 14px;
+  color: var(--brass);
+  font: 600 13px/1.4 Consolas, monospace;
 }
 li + li, td { border-top: 1px solid #344130 }
 
@@ -307,7 +315,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
   .team-mark { font-size: clamp(54px, 16vw, 82px) }
   h1 { font-size: clamp(25px, 7.6vw, 42px) }
   h2 { font-size: 17px; padding-block: 9px }
-  ul { padding-block: 4px }
+  ol { padding-block: 4px }
   li { min-height: 32px; padding: 5px 0 }
   th, td { height: 34px; padding-block: 5px }
   td button { min-height: 33px }
