@@ -23,6 +23,7 @@ function syncLayout(){
  $('divider').hidden=empty||pool;
  $('tip').hidden=empty;
  $('tip').textContent=pool?'Открой карточку карандашом, чтобы выбрать отряд.':horizontal?'Нажми на название для настройки отряда. Перетащи ник на другого бойца для обмена или на плюс для перевода.':'Перетащи строку за точки слева или выбери место в карточке. Данные в ячейках можно менять прямо в таблице.';
+ if(key&&!pool)$('tip').textContent+=' Чтобы добавить бойца из тикета, перетащи PNG на отряд.';
  $('showPool').hidden=!maxSlot(reserve)&&active!==reserve;
  $('showRetired').hidden=!maxSlot(retired)&&active!==retired;
  for(const [id,g] of [['showPool',reserve],['showRetired',retired]]){

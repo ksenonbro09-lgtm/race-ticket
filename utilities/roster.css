@@ -104,6 +104,12 @@ dialog p{font-size:14px;color:var(--brass)}
 dialog p:empty{display:none}
 dialog footer{flex-wrap:wrap}
 dialog .primary{margin-left:auto}
+#ticketDrop{flex-direction:column;white-space:normal;gap:4px;padding:17px 12px;border:1px dashed #82996a;background:#202e20}
+#ticketDrop strong{color:var(--bone);font-size:15px}
+#ticketDrop span{font-size:13px;font-weight:400;color:var(--muted)}
+#ticketDrop:hover:not(:disabled),#ticketDrop.pngOver{background:#30452a;border-color:var(--accent)}
+.pngOver:not(#ticketDrop){outline:2px solid var(--accent);outline-offset:-2px}
+#ticketInfo{overflow-wrap:anywhere;line-height:1.45}
 #retire{background:none;border-color:transparent;color:var(--muted)}
 @media(max-width:1000px){
  .wrap{width:96%}

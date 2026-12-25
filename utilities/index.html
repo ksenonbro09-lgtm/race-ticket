@@ -11,15 +11,17 @@
   <title>Состав отрядов · RACE</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../join/style.css?v=7">
-  <link rel="stylesheet" href="roster.css?v=3">
+  <link rel="stylesheet" href="roster.css?v=4">
   <link rel="stylesheet" href="layout.css?v=3">
   <link rel="stylesheet" href="gear.css?v=3">
   <script defer src="catalog.js?v=3"></script>
   <script defer src="gear.js?v=3"></script>
   <script defer src="roster.js?v=3"></script>
   <script defer src="squads.js?v=3"></script>
-  <script defer src="layout.js?v=3"></script>
-  <script defer src="tickets.js?v=3"></script>
+  <script defer src="layout.js?v=4"></script>
+  <script defer src="jsQR.js?v=1.4.0"></script>
+  <script defer src="png-ticket.js?v=1"></script>
+  <script defer src="tickets.js?v=4"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -66,7 +68,7 @@
           <button id="refresh" title="Загрузить из GitHub" aria-label="Обновить"><svg class="ico"><use href="#sync"/></svg></button>
         </div>
         <span id="state" role="status"></span>
-        <button id="import">Из тикета</button>
+        <button id="import" title="Открыть анкету по PNG, номеру или из списка">Из тикета</button>
         <button id="add"><span class="plus">+</span> Добавить бойца</button>
         <button id="save" class="primary" title="Сохранить в GitHub (Ctrl + S)"><svg class="ico"><use href="#saveIcon"/></svg>Сохранить</button>
       </div>
@@ -121,10 +123,15 @@
     <footer><button type="button" id="bench">Снять с отряда</button><button type="button" id="retire">Вывести из состава</button><button class="primary">Применить</button></footer>
    </form>
   </dialog>
-  <dialog id="tickets">
+  <dialog id="tickets" aria-labelledby="ticketHeading">
     <form id="ticketForm" autocomplete="off">
-      <header><h2>Добавить из тикета</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
+      <header><h2 id="ticketHeading">Добавить из тикета</h2><button class="close" type="button" aria-label="Закрыть">×</button></header>
       <div class="fields">
+        <input id="ticketFile" type="file" accept="image/png,.png" hidden>
+        <button type="button" class="wide" id="ticketDrop">
+          <strong>Выбрать PNG тикета</strong>
+          <span>Перетащи файл сюда или вставь через Ctrl+V</span>
+        </button>
         <label class="wide">Последние тикеты<select id="inbox"></select></label>
         <label class="wide">Номер или ссылка на тикет<input id="ticketNumber" placeholder="RACE-…" maxlength="350" required></label>
         <p id="ticketInfo" class="wide" role="status"></p>
